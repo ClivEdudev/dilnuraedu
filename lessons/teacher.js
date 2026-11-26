@@ -36,7 +36,12 @@ let V = { data: store.get("nav-v", {}).data ?? null, room: store.get("nav-v", {}
 let tab = (location.hash || "").slice(1) || "today";
 let ui = { month: mkey(today()), week: R.key(R.monday(today())), sgroup: "", q: "", pgroup: "" };
 
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2400); }
+function toast(msg, action) {
+  const t = $("#toast"); t.innerHTML = esc(msg) + (action ? ` <button class="tact">${esc(action.label)}</button>` : "");
+  t.style.pointerEvents = action ? "auto" : "none"; t.classList.add("on");
+  if (action) t.querySelector(".tact").onclick = () => { action.run(); t.classList.remove("on"); };
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), action ? 6000 : 2400);
+}
 async function api(path, opts = {}) {
   const r = await fetch("/api" + path, { method: opts.method || "GET", headers: Object.assign({ "content-type": "application/json" }, TOKEN ? { authorization: "Bearer " + TOKEN } : {}), body: opts.body ? JSON.stringify(opts.body) : undefined, cache: "no-store" });
   let j = {}; try { j = await r.json(); } catch (e) {}
@@ -153,7 +158,7 @@ const TABS = [
 function boot() {
   try { localStorage.setItem("clv-teacher", "1"); } catch (e) {}          /* lesson pages open in presenter mode on this device */
   $("#app").innerHTML = `<header class="top"><div class="wrap">
-    <div class="topin"><a class="brand" href="#today"><span class="logo"></span><span data-site="name">${esc(SITE.name)}</span><small>Teacher</small></a><span class="grow"></span><span id="sync" class="pill info">${LOCAL ? "This device only" : "Saved"}</span></div>
+    <div class="topin"><a class="brand" href="#today"><span class="logo"></span><span data-site="name">${esc(SITE.name)}</span><small>Teacher</small></a><span class="grow"></span><button class="btn sm line qsbtn" data-act="search" aria-label="Search">${ICON("search")}<span class="lgonly">Search</span> <kbd class="lgonly">/</kbd></button><span id="sync" class="pill info">${LOCAL ? "This device only" : "Saved"}</span></div>
     <nav class="tabs" id="tabs">${TABS.map(([k, e, t]) => `<a class="tab" href="#${k}" data-tab="${k}">${ICON(e)}<span class="lbl"><span class="lg">${t}</span><span class="sh">${t === "Payments" ? "Pay" : t}</span></span><span class="n" data-badge="${k}" hidden></span></a>`).join("")}</nav>
   </div></header><main class="wrap"><div id="page" class="page"></div></main>`;
   if (LOCAL) setSync("local");
@@ -166,9 +171,16 @@ function render() {
   const unpaid = unpaidList(mkey(today())).length, b = $('[data-badge="pay"]');
   if (b) { b.hidden = !unpaid; b.textContent = unpaid; }
   const page = $("#page");
+  const fresh = render.last !== tab; render.last = tab;
+  const y = window.scrollY;
   page.innerHTML = ({ today: vToday, students: vStudents, pay: vPay, room: vRoom, lessons: vLessons, groups: vGroups, tools: vTools, more: vMore })[tab]();
   if (tab === "room") drawGrid();
-  window.scrollTo({ top: 0 });
+  if (fresh) {
+    page.classList.remove("enter"); void page.offsetWidth; page.classList.add("enter");
+    window.scrollTo({ top: 0 });
+    if (window.AMBIENT) AMBIENT.countUp(page);
+  } else window.scrollTo({ top: y });
+  if (tab === "today") tickLive();
 }
 
 /* ---------------- helpers on the data ---------------- */
@@ -220,13 +232,14 @@ function vToday() {
     <p class="eb">${esc(t.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</p>
     <h1 class="h1" style="margin-top:10px">${hello}, <em>${esc(SITE.teacher)}</em></h1>
     <p class="sub" style="margin-top:10px;max-width:620px">${cls.length ? `You have <b>${cls.length}</b> ${cls.length === 1 ? "class" : "classes"} today.` : "No classes in the room plan for today."} ${unpaid.length ? `${unpaid.length} ${unpaid.length === 1 ? "student has" : "students have"} not paid for ${esc(monthName(m).split(" ")[0])} yet.` : act.length ? "Everyone has paid this month. 🎉" : ""}</p>
+    <span class="live" id="live" hidden><i></i><span></span></span>
   </section>
   ${first ? `<section class="card"><h2 class="h2">Let’s set up your classes</h2><p class="sub" style="margin:6px 0 14px">1. Add your groups (how many classes a week). 2. Add students. 3. Open the Room tab and press “Plan the week automatically”.</p>
     <div class="row"><a class="btn rose" href="#groups">${ICON("plus")} Add a group</a><button class="btn soft" data-act="demo">Try it with example students</button></div></section>` : ""}
   <section class="grid g4">
-    <a class="card stat" href="#students" style="text-decoration:none"><span class="ic" style="background:var(--lav2);color:var(--lav)">${ICON("users")}</span><b>${act.length}</b><span>students · ${D.groups.length} groups</span></a>
+    <a class="card stat" href="#students" style="text-decoration:none"><span class="ic" style="background:var(--lav2);color:var(--lav)">${ICON("users")}</span><b data-count="${act.length}">${act.length}</b><span>students · ${D.groups.length} groups</span></a>
     <a class="card stat" href="#pay" style="text-decoration:none"><span class="ic" style="background:var(--good2);color:var(--good)">${ICON("card")}</span><b>${paid}/${act.length}</b><span>paid in ${esc(monthName(m).split(" ")[0])}</span></a>
-    <a class="card stat" href="#pay" style="text-decoration:none"><span class="ic" style="background:var(--sun2);color:var(--sun)">${ICON("coins")}</span><b>${money(collected)}</b><span>${esc(D.currency)} collected</span></a>
+    <a class="card stat" href="#pay" style="text-decoration:none"><span class="ic" style="background:var(--sun2);color:var(--sun)">${ICON("coins")}</span><b data-count="${collected}">${money(collected)}</b><span>${esc(D.currency)} collected</span></a>
     <a class="card stat" href="#room" style="text-decoration:none"><span class="ic" style="background:${clash ? "var(--bad2)" : "var(--rose2)"};color:${clash ? "var(--bad)" : "var(--rose)"}">${ICON("door")}</span><b>${clash ? clash : "All clear"}</b><span>${clash ? "room clashes this week" : "room plan this week"}</span></a>
   </section>
   <section class="grid g2">
@@ -292,7 +305,7 @@ function vPay() {
   return `<div class="row between"><div><p class="eb">Payments</p><h1 class="h1">${esc(monthName(m))}</h1></div>
     <div class="row"><button class="icon" data-act="month" data-d="-1" aria-label="Previous month">${ICON("left")}</button><button class="btn sm soft" data-act="month" data-d="0">This month</button><button class="icon" data-act="month" data-d="1" aria-label="Next month">${ICON("right")}</button></div></div>
   <section class="grid g3">
-    <div class="card stat"><b>${nPaid}/${list.length}</b><span>students paid</span></div>
+    <div class="card stat" style="flex-direction:row;align-items:center;gap:14px"><span class="ring" style="--p:${list.length ? Math.round(nPaid / list.length * 100) : 0}"><b>${list.length ? Math.round(nPaid / list.length * 100) : 0}%</b></span><span style="display:flex;flex-direction:column"><b>${nPaid}/${list.length}</b><span>students paid</span></span></div>
     <div class="card stat"><b style="color:var(--good)">${money(got)}</b><span>${esc(D.currency)} collected</span></div>
     <div class="card stat"><b style="color:${exp - got > 0 ? "var(--bad)" : "var(--good)"}">${money(Math.max(0, exp - got))}</b><span>${esc(D.currency)} still to come</span></div>
   </section>
@@ -393,6 +406,12 @@ function drawGrid() {
     h += `</div>`;
   });
   el.innerHTML = h + `</div>`;
+  /* a line at the current time in today's column */
+  const now = today(), hNow = now.getHours() + now.getMinutes() / 60, di = days.indexOf(now.getDay());
+  if (R.key(R.monday(now)) === wk && di > -1 && hNow >= open && hNow <= close) {
+    const col = el.querySelectorAll(".rcol")[di];
+    if (col) col.insertAdjacentHTML("beforeend", `<div class="nowline" style="top:${(hNow - open) / step * rowh}px" title="Now ${R.hm(hNow)}"></div>`);
+  }
 }
 function blockForm(o) {
   /* o: { mode: "new" | "edit", who, day, from, to, gid, label, locked, list, index } */
@@ -492,7 +511,56 @@ function vMore() {
 function modal(html) { const m = $("#modal"); m.innerHTML = html; m.hidden = false; const f = m.querySelector("input:not([type=checkbox]):not([type=radio]),select"); if (f && matchMedia("(pointer:fine)").matches) f.focus(); }
 function close() { const m = $("#modal"); m.hidden = true; m.innerHTML = ""; }
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.closest("[data-close]")) close(); });
-addEventListener("keydown", e => { if (e.key === "Escape" && !$("#modal").hidden) close(); });
+addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (!$("#modal").hidden) close(); const q = $(".qs"); if (q) q.remove(); return; }
+  const typing = /input|textarea|select/i.test((e.target.tagName || "")) || e.target.isContentEditable;
+  if (!$("#page") || typing || !$("#modal").hidden || $(".qs")) return;
+  if (e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); quickSearch(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[1-8]$/.test(e.key)) { location.hash = TABS[+e.key - 1][0]; return; }
+  if (e.key === "n") { e.preventDefault(); studentForm(); }
+});
+/* quick search: students, groups, lessons and pages, from anywhere ( / or Ctrl+K ) */
+function quickSearch() {
+  const box = document.createElement("div"); box.className = "qs";
+  box.innerHTML = `<div class="box" role="dialog" aria-label="Search"><input placeholder="Search students, groups, lessons…" aria-label="Search"><div class="res"></div><p class="small muted" style="padding:8px 16px 12px"><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</p></div>`;
+  document.body.appendChild(box);
+  const inp = box.querySelector("input"), res = box.querySelector(".res");
+  let items = [], sel = 0;
+  const all = () => [
+    ...TABS.map(([k, ic, t]) => ({ ic, t, sub: "Page", go: () => { location.hash = k; } })),
+    ...D.students.map(s => ({ av: s, t: s.name, sub: ((group(s.gid) || {}).name || "No group") + (s.phone ? " · " + s.phone : ""), go: () => { location.hash = "students"; setTimeout(() => studentForm(s.id), 50); } })),
+    ...D.groups.map(g => ({ ic: "grid", t: g.name, sub: "Group · " + studentsOf(g.id).length + " students", go: () => { location.hash = "groups"; setTimeout(() => groupForm(g.id), 50); } })),
+    ...P.all.map(l => ({ ic: "book", t: "Lesson " + l.n + " · " + l.title, sub: l.units, go: () => { location.hash = "lessons"; } }))
+  ];
+  const draw = () => {
+    const q = inp.value.trim().toLowerCase();
+    items = all().filter(x => !q || (x.t + " " + x.sub).toLowerCase().includes(q)).slice(0, 12);
+    sel = Math.min(sel, Math.max(0, items.length - 1));
+    res.innerHTML = items.map((x, i) => `<button data-i="${i}" class="${i === sel ? "on" : ""}">${x.av ? av(x.av).replace('class="av"', 'class="av" style="width:32px;height:32px;font-size:12px;background:' + colorOf(x.av.name) + '"') : `<span class="icon" style="width:32px;height:32px">${ICON(x.ic)}</span>`}<span style="min-width:0"><b style="display:block">${esc(x.t)}</b><small class="muted">${esc(x.sub)}</small></span></button>`).join("") || `<p class="muted small" style="padding:14px">Nothing found.</p>`;
+  };
+  const go = i => { const x = items[i]; box.remove(); if (x) x.go(); };
+  inp.addEventListener("input", () => { sel = 0; draw(); });
+  inp.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(items.length - 1, sel + 1); draw(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); go(sel); }
+  });
+  res.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) go(+b.dataset.i); });
+  box.addEventListener("click", e => { if (e.target === box) box.remove(); });
+  draw(); inp.focus();
+}
+/* "Class now" / "Next class in 40 min" on the Today page, kept fresh */
+function tickLive() {
+  const el = $("#live"); if (!el) return;
+  const now = today(), h = now.getHours() + now.getMinutes() / 60, cls = todaysClasses(now);
+  const cur = cls.find(s => s.from <= h && h < s.to), nxt = cls.find(s => s.from > h);
+  const span = el.querySelector("span");
+  if (cur) { span.textContent = `${group(cur.gid).name} is on now · until ${R.hm(cur.to)}`; el.hidden = false; }
+  else if (nxt) { const m = Math.round((nxt.from - h) * 60); span.textContent = `Next: ${group(nxt.gid).name} in ${m >= 60 ? Math.floor(m / 60) + " h " + (m % 60 ? m % 60 + " min" : "") : m + " min"} · ${R.hm(nxt.from)}`; el.hidden = false; }
+  else el.hidden = true;
+  clearTimeout(tickLive.t); tickLive.t = setTimeout(tickLive, 30000);
+}
 
 function attendance(gid, date = dkey(today())) {
   const g = group(gid), list = studentsOf(gid), cur = ((D.att[date] || {})[gid]) || {};
@@ -515,7 +583,17 @@ document.addEventListener("click", async e => {
   }
   if (t.dataset.sg != null) { ui.sgroup = t.dataset.sg; render(); return; }
   if (t.dataset.pg != null) { ui.pgroup = t.dataset.pg; render(); return; }
-  if (t.dataset.pay) { const amt = $(`[data-amt="${t.dataset.pay}"]`); setPaid(t.dataset.pay, t.dataset.v === "1", amt ? +amt.value.replace(/\D/g, "") : null); render(); return; }
+  if (t.dataset.pay) {
+    const sid = t.dataset.pay, amt = $(`[data-amt="${sid}"]`), was = (payOf(ui.month, sid) || {}).paid, now = t.dataset.v === "1";
+    setPaid(sid, now, amt ? +amt.value.replace(/\D/g, "") : null); render();
+    const row = $(`[data-amt="${sid}"]`); if (row && now && !was) { row.closest(".item").classList.add("flash"); }
+    if (now && !was) {
+      const left = active().filter(x => (!x.start || x.start.slice(0, 7) <= ui.month) && !(payOf(ui.month, x.id) || {}).paid).length;
+      if (!left && window.AMBIENT) { const r = t.getBoundingClientRect(); AMBIENT.confetti(r.left + r.width / 2, r.top); toast("Everyone has paid this month!"); }
+      else toast("Marked as paid", { label: "Undo", run: () => { setPaid(sid, false); render(); } });
+    }
+    return;
+  }
   if (t.dataset.taught) {
     const [gid, n] = t.dataset.taught.split(":"); D.taught[gid] = D.taught[gid] || {};
     if (D.taught[gid][n]) delete D.taught[gid][n]; else D.taught[gid][n] = Date.now();
@@ -534,6 +612,7 @@ document.addEventListener("click", async e => {
     blockForm({ mode: "new", who: D.groups.length ? "me" : "partner", day, from, to: Math.min(ROOMDOC.close, from + 1.5), gid: (D.groups[0] || {}).id, label: "" }); return;
   }
   const a = t.dataset.act;
+  if (a === "search") { quickSearch(); return; }
   if (a === "demo") { loadDemo(); return; }
   if (a === "student") { studentForm(t.dataset.s); return; }
   if (a === "group") { groupForm(t.dataset.g); return; }
@@ -587,7 +666,14 @@ document.addEventListener("click", async e => {
     if (r.ok) { OPEN = r.j.open; store.set("clv-open", OPEN); toast(OPEN.includes(n) ? `Lesson ${n} is open for students` : `Lesson ${n} is closed`); } else toast("No connection. Try again.");
     render(); return;
   }
-  if (a === "delstudent") { if (!confirmIn(t, "Delete for ever?")) return; D.students = D.students.filter(s => s.id !== t.dataset.s); Object.values(D.pay).forEach(m => delete m[t.dataset.s]); changed(); close(); render(); toast("Deleted"); return; }
+  if (a === "delstudent") {
+    if (!confirmIn(t, "Delete for ever?")) return;
+    const sid = t.dataset.s, before = JSON.stringify({ st: D.students, pay: D.pay });
+    const who = (D.students.find(x => x.id === sid) || {}).name || "Student";
+    D.students = D.students.filter(s => s.id !== sid); Object.values(D.pay).forEach(m => delete m[sid]); changed(); close(); render();
+    toast(`${who} deleted`, { label: "Undo", run: () => { const b = JSON.parse(before); D.students = b.st; D.pay = b.pay; changed(); render(); } });
+    return;
+  }
   if (a === "delgroup") {
     if (!confirmIn(t, "Sure? Its students stay, without a group")) return;
     const gid = t.dataset.g; D.groups = D.groups.filter(g => g.id !== gid); D.students.forEach(s => { if (s.gid === gid) s.gid = ""; });

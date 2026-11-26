@@ -11,18 +11,21 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
 <link rel="stylesheet" href="../lessons/app.css">
 <script src="../lessons/site.js"></script>
+<script src="../lessons/ambient.js" defer></script>
 <script src="../lessons/plan.js"></script>
+<script src="../lessons/icons.js"></script>
 <style>
 .gtabs{display:flex;gap:8px;flex-wrap:wrap}
 .gtab{padding:10px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:800;display:flex;gap:8px;align-items:center}
 .gtab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.stage{min-height:440px;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center}
+.stage{min-height:440px;background:color-mix(in srgb,var(--card) 92%,transparent);display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center}
 .score{font:600 18px var(--display);color:var(--sub)}
 /* memory */
 .mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;max-width:720px}
-.mc{aspect-ratio:4/3;border-radius:16px;font:700 clamp(13px,2.4vw,19px)/1.2 var(--body);padding:8px;display:grid;place-items:center;background:linear-gradient(135deg,var(--rose),var(--lav));color:transparent;transition:transform .25s,background .25s;box-shadow:var(--shadow);overflow-wrap:anywhere}
-.mc::after{content:"🌷";color:#fff;font-size:26px;grid-area:1/1}
-.mc.up,.mc.ok{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.mc{aspect-ratio:4/3;border-radius:16px;font:700 clamp(13px,2.4vw,19px)/1.2 var(--body);padding:8px;display:grid;place-items:center;background:var(--deep);background-image:radial-gradient(circle at 30% 20%,rgba(226,180,96,.25),transparent 60%);color:transparent;transition:transform .35s cubic-bezier(.2,.7,.2,1),background .25s;box-shadow:var(--shadow);overflow-wrap:anywhere}
+.mc::after{content:"✦";color:#E2B460;font-size:26px;grid-area:1/1}
+.mc:hover{transform:translateY(-3px)}
+.mc.up,.mc.ok{animation:flip .35s ease;background:var(--card);color:var(--ink);border:2px solid var(--line)}
 .mc.up::after,.mc.ok::after{content:none}
 .mc.ok{background:var(--good2);border-color:var(--good);color:var(--good)}
 .mc.uzc.up,.mc.uzc.ok{font-style:italic}
@@ -37,7 +40,7 @@
 .kb button{width:44px;height:48px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font:700 20px var(--display);text-transform:uppercase}
 .kb button.hit{background:var(--good2);color:var(--good);border-color:var(--good)}
 .kb button.miss{background:var(--bad2);color:var(--bad);border-color:transparent}
-.flower{font-size:64px;letter-spacing:-6px;min-height:80px}
+.flower{font-size:56px;letter-spacing:-4px;min-height:76px}
 .hint{font-size:20px;font-weight:800;color:var(--sage)}
 .big{font:600 clamp(26px,5vw,40px)/1.2 var(--display)}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:620px}
@@ -45,19 +48,23 @@
 .opt:hover{border-color:var(--rose)}
 .opt.ok{background:var(--good2);border-color:var(--good);color:var(--good)}
 .opt.no{background:var(--bad2);border-color:var(--bad);color:var(--bad)}
+@keyframes flip{0%{transform:rotateY(90deg)}100%{transform:none}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:none;opacity:1}}
+.winbox>*{animation:pop .5s cubic-bezier(.2,.8,.2,1) both}.winbox>*:nth-child(2){animation-delay:.08s}.winbox>*:nth-child(3){animation-delay:.16s}
+.gtab svg.i{width:18px;height:18px}
 .board .lt{min-width:64px;height:76px;font-size:40px}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="../"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><button class="btn sm soft" id="big">🖥️ Board size</button></div></div></header>
+<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="../"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><button class="btn sm soft" id="big"><span data-ic="monitor"></span> Board size</button></div></div></header>
 <main class="wrap"><div class="page">
   <div><p class="eb">Word games · So‘z o‘yinlari</p><h1 class="h1">Play with our words</h1><p class="sub" id="from" style="margin-top:4px"></p></div>
   <div class="gtabs" role="group">
-    <button class="gtab" data-g="memory" aria-pressed="true">🃏 Memory</button>
-    <button class="gtab" data-g="scramble">🔀 Scramble</button>
-    <button class="gtab" data-g="flower">🌷 Guess the word</button>
-    <button class="gtab" data-g="odd">🙃 Odd one out</button>
-    <button class="gtab" data-g="meaning">💬 What does it mean?</button>
+    <button class="gtab" data-g="memory" aria-pressed="true"><span data-ic="grid"></span> Memory</button>
+    <button class="gtab" data-g="scramble"><span data-ic="letters"></span> Scramble</button>
+    <button class="gtab" data-g="flower"><span data-ic="sparkle"></span> Guess the word</button>
+    <button class="gtab" data-g="odd"><span data-ic="dice"></span> Odd one out</button>
+    <button class="gtab" data-g="meaning"><span data-ic="globe"></span> What does it mean?</button>
   </div>
   <section class="card stage" id="stage"><p class="sub">Loading words…</p></section>
 </div></main>
@@ -184,13 +191,15 @@
     };
   }
   function win(msg, again, sad) {
-    $("#stage").innerHTML = '<div style="font-size:64px">' + (sad ? "🌱" : "🎉") + '</div><p class="big">' + esc(msg) + '</p><button class="btn rose lg" id="again">' + (sad ? "Try another" : "Next") + ' →</button>';
+    $("#stage").innerHTML = '<div class="winbox" style="display:flex;flex-direction:column;align-items:center;gap:16px"><div style="font-size:56px">' + (sad ? "🌱" : "🎉") + '</div><p class="big">' + esc(msg) + '</p><button class="btn rose lg" id="again">' + (sad ? "Try another" : "Next") + ' →</button></div>';
+    if (!sad && window.AMBIENT) { var r = $("#stage").getBoundingClientRect(); AMBIENT.confetti(r.left + r.width / 2, r.top + 60); }
     $("#again").onclick = again; $("#again").focus();
   }
   var G = { memory: memory, scramble: scramble, flower: flower, odd: odd, meaning: meaning };
   function draw() { if (!W.length) { $("#stage").innerHTML = '<p class="sub">No words yet: the games open with the first lesson.</p>'; return; } G[game](); }
   document.querySelectorAll(".gtab").forEach(function (b) { b.addEventListener("click", function () { game = b.dataset.g; score = 0; document.querySelectorAll(".gtab").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); draw(); }); });
   $("#big").addEventListener("click", function () { document.body.classList.toggle("board"); document.documentElement.style.fontSize = document.body.classList.contains("board") ? "125%" : ""; });
+  document.querySelectorAll("[data-ic]").forEach(function (el) { el.outerHTML = window.ICON(el.dataset.ic); });
   load();
 })();
 </script>
