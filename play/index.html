@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/icon-180.png">
+<link rel="manifest" href="/brand/site.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF6F2">
+<title>Class game · {site}</title>
+<script src="../lessons/site.js"></script>
+<style>
+/* Phone player. Light, high contrast, system fonts, no animations: quick on any phone.
+   Inputs are 18px or more so iPhones never zoom in when a student types. */
+:root{
+  --pg:#FFF6F2; --card:#FFFFFF; --ink:#3B2340; --sub:#7A6280; --line:#F0DFDA; --teal:#4F8A78;
+  --yel:#F7B2A0; --good:#1C8F50; --bad:#C23A47;
+  --o0:#D93A4A; --o1:#2A66D6; --o2:#E8A90A; --o3:#1C8F50;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{height:100%}
+body{margin:0;background:var(--pg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+h1,h2,p{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--o1);outline-offset:2px}
+.app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding-block:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-bottom,0px))}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:8px;min-height:40px}
+.brand{font-weight:800;display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)}
+.brand i{width:20px;height:20px;border-radius:6px;background:conic-gradient(from 45deg,var(--o1) 0 25%,var(--teal) 0 50%,var(--o1) 0 75%,var(--teal) 0)}
+.who{min-width:0;flex:1;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who b{color:var(--ink)}
+.score{font-weight:800;background:var(--ink);color:#fff;border-radius:999px;padding:5px 12px;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--good);flex:none}
+.dot.off{background:var(--bad)}
+.netbar{background:#FFF0D6;border:2px solid #E8A90A;border-radius:14px;padding:8px 12px;font-weight:700;font-size:14px}
+.netbar small{display:block;font-weight:600;color:var(--sub)}
+
+/* cards */
+.card{background:var(--card);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 0 var(--line)}
+.card.mid{margin-block:auto;align-items:center;text-align:center;padding:26px 18px}
+.card.good{background:var(--good);color:#fff}.card.bad{background:var(--bad);color:#fff}
+.card.good .uz,.card.bad .uz{color:#E8F5EE}
+h1.t{font-size:28px;line-height:1.15}
+.big{font-size:30px;font-weight:800;line-height:1.15}
+.huge{font-size:52px;font-weight:800;line-height:1}
+.lead{font-size:18px}
+.uz{color:var(--teal);font-weight:600;font-size:14px}
+.muted{color:var(--sub)}
+.err{background:#FDECEE;color:#8E1F2B;border-radius:12px;padding:10px 12px;font-weight:700}
+
+/* join form */
+.step{display:flex;flex-direction:column;gap:6px}
+.step > b{font-size:17px}
+.step > b .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;margin-right:6px;vertical-align:1px}
+input.f{font:800 22px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:13px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);width:100%}
+input.f:focus{border-color:var(--o1);outline:none}
+#code{letter-spacing:.12em;text-transform:uppercase}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;border:2px solid var(--line);font-weight:800;font-size:17px;background:#fff;height:100%}
+.seg small{font-weight:600;font-size:13px;color:var(--sub)}
+.seg input:checked + span{border-color:var(--ink);background:#FFF6D6}
+.seg input:focus-visible + span{outline:3px solid var(--o1)}
+.rooms{display:flex;flex-direction:column;gap:6px}
+.room{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:#fff}
+.room.sel{border-color:var(--ink);background:#FFF6D6}
+.room span{flex:1;min-width:0}
+.room small{display:block;color:var(--sub);font-size:13px}
+.room b.c{font-size:18px;letter-spacing:.06em}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border-radius:16px;font-weight:800;font-size:20px;background:var(--yel);color:var(--ink);text-decoration:none}
+.btn.sec{background:#fff;border:2px solid var(--line);font-size:16px;padding:12px}
+.btn[disabled]{opacity:.45}
+.link{color:var(--sub);font-weight:700;font-size:14px;text-decoration:underline;padding:6px}
+
+/* rules list */
+.rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;text-align:left;width:100%}
+.rules li{display:flex;gap:10px;align-items:flex-start}
+.rules li i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:#FFF6D6;display:grid;place-items:center;font-weight:800}
+.rules li span small{display:block;color:var(--teal);font-weight:600;font-size:13px}
+
+/* question */
+.qhead{display:flex;align-items:center;gap:10px}
+.qhead .num{font-weight:800;color:var(--sub)}
+.qhead .prac{font-weight:800;background:#FFF6D6;border-radius:999px;padding:4px 10px;font-size:14px}
+.timer{margin-left:auto;width:52px;height:52px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px;flex:none}
+.timer.low{background:var(--bad)}
+.how{font-weight:800;font-size:16px}
+.how small{display:block;color:var(--teal);font-weight:600;font-size:13px}
+.qtext{background:#fff;border-radius:16px;padding:14px;font-weight:800;font-size:21px;line-height:1.3;box-shadow:0 1px 0 var(--line)}
+.qtext small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;min-height:112px;border-radius:16px;padding:12px;
+  color:#fff;font-weight:800;font-size:19px;line-height:1.2;text-align:left}
+.opt:active{filter:brightness(.92)}
+.opt svg{width:26px;height:26px;fill:#fff;flex:none}
+.o0{background:var(--o0)}.o1{background:var(--o1)}.o2{background:var(--o2);color:var(--ink)}.o2 svg{fill:var(--ink)}.o3{background:var(--o3)}
+.opts.two .opt{min-height:170px;align-items:center;justify-content:center;font-size:24px}
+.opts.two .mk{font-size:44px;line-height:1}
+.slots{min-height:64px;border:2px dashed var(--line);border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff}
+.pool{display:flex;flex-wrap:wrap;gap:8px}
+.w{font-weight:800;font-size:19px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:9px 13px}
+.w.on{background:#FFF6D6;border-color:var(--yel)}
+.w.end{border:0;background:none;color:var(--sub);padding:9px 2px}
+.sent .tick{width:64px;height:64px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center;font-size:36px;font-weight:800}
+.sent .tick.wait{background:var(--line);color:var(--ink);font-size:26px}
+/* Dark theme and text size (Settings) */
+html[data-theme="dark"]{--pg:#0E1A26;--card:#16263A;--ink:#EAF0F5;--sub:#A9B8C7;--line:#2B3E52;--teal:#6FD6D8;color-scheme:dark}
+html[data-theme="dark"] .score,html[data-theme="dark"] .timer:not(.low),html[data-theme="dark"] .step > b .n,html[data-theme="dark"] .rules li i{background:#0A1520;color:#fff}
+html[data-theme="dark"] input.f,html[data-theme="dark"] .seg span,html[data-theme="dark"] .room,html[data-theme="dark"] .qtext,html[data-theme="dark"] .slots,html[data-theme="dark"] .w,html[data-theme="dark"] .btn.sec{background:#1B2C3D;color:var(--ink)}
+html[data-theme="dark"] .seg input:checked + span,html[data-theme="dark"] .room.sel,html[data-theme="dark"] .w.on,html[data-theme="dark"] .qhead .prac{background:#3A3215;color:#fff}
+html[data-theme="dark"] .netbar{background:#3A2E10;color:#fff}
+html[data-theme="dark"] .err{background:#3A1A1F;color:#FFC9CF}
+html[data-theme="dark"] .btn,html[data-theme="dark"] .o2{color:#12263A}
+.app{zoom:var(--clv-scale,1)}
+/* join: two big choices */
+.jpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jopt{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:16px 10px;border-radius:18px;border:2px solid var(--line);background:#fff;transition:transform .1s,border-color .15s}
+.jopt:active{transform:scale(.97)}
+.jopt b{display:block;font-size:18px}.jopt small{display:block;font-size:13px;color:var(--sub);font-weight:600}
+.jopt.on{border-color:#12263A;background:#12263A;color:#fff}.jopt.on small{color:#FFC93C}
+.jface{width:64px;height:64px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 4px 14px rgba(0,0,0,.18)}
+.jface.ph{display:grid;place-items:center;font-size:32px;background:var(--pg)}
+html[data-theme="dark"] .jopt{background:#1B2C3D}
+html[data-theme="dark"] .jopt.on{background:#FFC93C;border-color:#FFC93C;color:#12263A}html[data-theme="dark"] .jopt.on small{color:#12263A}
+.who.sw{border:0;background:none;padding:4px 6px;border-radius:10px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.who.sw:hover{background:rgba(0,0,0,.06)}.swi{font-size:13px;opacity:.7}
+.myface{width:34px;height:34px;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.2)}
+/* solo play */
+.solo .chips{display:flex;flex-wrap:wrap;gap:8px}
+.solo .chips button{font-weight:800;font-size:15px;padding:9px 13px;border-radius:12px;border:2px solid var(--line);background:#fff;text-align:left}
+.solo .chips button small{display:block;font-weight:600;font-size:12px;color:var(--sub)}
+.solo .chips button{transition:background .15s,color .15s,border-color .15s,transform .1s}
+.solo .chips button:active{transform:scale(.96)}
+/* the chosen one is unmistakable: filled dark, white text, a tick */
+html body .solo .chips button[aria-pressed="true"],html body .seg input:checked + span{border-color:#12263A!important;background:#12263A!important;color:#fff!important;box-shadow:0 4px 12px rgba(18,38,58,.25)}
+html body .solo .chips button[aria-pressed="true"] small,html body .seg input:checked + span small{color:#FFC93C!important}
+html body .solo .chips button[aria-pressed="true"]::before,html body .seg input:checked + span b::before{content:"✓ ";color:#FFC93C}
+html[data-theme="dark"] .solo .chips button{background:#1B2C3D}
+html[data-theme="dark"] body .solo .chips button[aria-pressed="true"],html[data-theme="dark"] .seg input:checked + span{background:#FFC93C!important;border-color:#FFC93C!important;color:#12263A!important}
+html[data-theme="dark"] body .solo .chips button[aria-pressed="true"] small,html[data-theme="dark"] .seg input:checked + span small{color:#12263A!important}
+html[data-theme="dark"] body .solo .chips button[aria-pressed="true"]::before,html[data-theme="dark"] body .seg input:checked + span b::before{color:#12263A}
+.or{display:flex;align-items:center;gap:10px;color:var(--sub);font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
+.opt.ok{outline:5px solid var(--good);outline-offset:-5px}
+.opt.dim{opacity:.35}
+.soloscore{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.soloscore div{background:var(--pg);border-radius:14px;padding:10px 6px;font-weight:800;font-size:22px}
+.soloscore small{display:block;font-size:12px;color:var(--sub);font-weight:700}
+.qplay{width:64px;height:64px;border-radius:50%;background:var(--o1);color:#fff;font-size:28px;flex:none}
+.qplay.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.myface{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+.gear{font-weight:800;font-size:14px;font-family:inherit;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer}
+</style>
+<script src="../lessons/settings.js"></script>
+</head>
+<body>
+<main class="app" id="app"></main>
+<script src="../lessons/live-net.js"></script>
+<script src="../lessons/plan.js"></script>
+<script src="../lessons/live-sets.js"></script>
+<script src="../lessons/qbank.js"></script>
+<script src="../lessons/live-rounds.js"></script>
+<script>
+(() => {
+"use strict";
+const NET = window.LiveNet, $ = s => document.querySelector(s), app = $("#app");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const SH = ['<path d="M20 4 L37 34 L3 34 Z"/>','<path d="M20 2 L37 20 L20 38 L3 20 Z"/>','<circle cx="20" cy="20" r="16"/>','<rect x="5" y="5" width="30" height="30" rx="3"/>'];
+const shape = i => `<svg viewBox="0 0 40 40" aria-hidden="true">${SH[i]}</svg>`;
+const load = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const drop = k => { try { localStorage.removeItem(k); } catch (e) {} };
+const SESSION = "clv-live-session";
+const EMBED = new URLSearchParams(location.search).get("embed") === "1" && window.parent !== window;
+const backLink = (cls, label) => EMBED ? `<button class="${cls}" data-backlesson>${label.replace("my lessons", "the lesson")}</button>` : `<a class="${cls}" href="../">${label}</a>`;
+
+const me = { id: null, name: "", type: "team", room: "" };
+let client = null, st = null, gotAt = 0, lastK = 0, lastKey = "", tick = 0, online = true;
+let choice = null, built = [], pending = null, sentFor = -1, confirmLeave = false;
+let stopWatch = null, rooms = [], waitT = 0, gid = "", removed = false;
+/* my profile picture: from the account when signed in, else the one chosen on this phone */
+const myAv = () => { const u = window.CLV_ACCOUNT && window.CLV_ACCOUNT.user; const a = (u && u.avatar) || load("clv-avatar") || ""; return /^[gb]\d\d$/.test(a) ? a : ""; };
+const faceImg = () => myAv() ? `<img class="myface" src="../avatars/${myAv()}.webp" alt="">` : "";
+
+/* ---------------- join ---------------- */
+const acct = () => window.CLV_ACCOUNT && window.CLV_ACCOUNT.signedIn && window.CLV_ACCOUNT.user || null;
+const first = n => String(n || "").trim().split(/\s+/)[0] || "";
+let jPick = null;                                       /* "solo" or "team": what the student tapped */
+function joinForm(err) {
+  clearInterval(tick); lastKey = "";
+  const last = load("clv-live-last") || {}, u = acct();
+  const qcode = (($("#code") && $("#code").value) || new URLSearchParams(location.search).get("code") || "").toUpperCase();
+  const pick = jPick;
+  const face = myAv() ? `<img class="jface" src="../avatars/${myAv()}.webp" alt="">` : `<span class="jface ph">🙋</span>`;
+  const soloLbl = u ? `Play as ${esc(first(u.name))}` : "Just me";
+  /* the name box only when it is needed: a team name, or "just me" without signing in */
+  const needName = pick === "team" || (pick === "solo" && !u);
+  const nameVal = pick === "team" ? (last.team || (u ? "Team " + first(u.name) : "")) : (last.name || "");
+  app.innerHTML = `<div class="top">${EMBED ? `<span class="brand"><i></i>${esc((window.SITE||{}).name||"")} Live</span>` : `<a class="brand" href="../"><i></i>${esc((window.SITE||{}).name||"")} Live</a>`}</div>
+  <div class="card">
+    <h1 class="t">Join the class game<br><span class="uz" style="font-size:16px">O‘yinga qo‘shiling</span></h1>
+    ${err ? `<p class="err">${esc(err)}</p>` : ""}
+    <div class="step"><b><span class="n">1</span>Game code <span class="uz">· O‘yin kodi</span></b>
+      <div class="rooms" id="rooms"><p class="muted">Looking for games…</p></div>
+      <input class="f" id="code" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="6" placeholder="ABCDE1" value="${esc(qcode)}" aria-label="Game code"></div>
+    <div class="step"><b><span class="n">2</span>How do you play? <span class="uz">· Qanday o‘ynaysiz?</span></b>
+      <div class="jpick">
+        <button class="jopt ${pick === "solo" ? "on" : ""}" data-jpick="solo">${face}<span><b>${soloLbl}</b><small>${u ? "one tap · bir bosish" : "my own phone · yakka"}</small></span></button>
+        <button class="jopt ${pick === "team" ? "on" : ""}" data-jpick="team"><span class="jface ph">👥</span><span><b>Team</b><small>one phone for the team · jamoa</small></span></button>
+      </div>
+      </div>
+    ${needName ? `<div class="step"><b><span class="n">3</span>${pick === "team" ? "Team name" : "Your name"} <span class="uz">· ${pick === "team" ? "Jamoa nomi" : "Ismingiz"}</span></b>
+      <input class="f" id="name" maxlength="18" autocomplete="off" value="${esc(nameVal)}" placeholder="${pick === "team" ? "Samarkand" : "Aziz"}" aria-label="Name"></div>
+      <button class="btn" id="go">Join · Qo‘shilish</button>` : ""}
+  </div>
+  <div class="or">or · yoki</div>
+  ${soloCard()}`;
+  const go = () => {
+    const code = $("#code").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!/^[A-Z]{5}[1-9]$/.test(code)) { jPick = pick; return joinForm("The code has 5 letters and 1 number, like ABCDE1. · Kod 5 ta harf va 1 ta raqamdan iborat."); }
+    let name = $("#name") ? $("#name").value.trim() : (u ? first(u.name) : "");
+    if (!name) return joinForm(pick === "team" ? "Write your team name. · Jamoa nomini yozing." : "Write your name. · Ismingizni yozing.");
+    const L = load("clv-live-last") || {};
+    keep("clv-live-last", Object.assign(L, pick === "team" ? { team: name } : { name }, { type: pick }));
+    const prev = load("clv-live-" + code);
+    jPick = null;
+    enter({ code, name, type: pick, id: prev && prev.id || Math.random().toString(36).slice(2, 10) });
+  };
+  if ($("#go")) { $("#go").addEventListener("click", go); $("#name").addEventListener("keydown", e => { if (e.key === "Enter") go(); }); }
+  /* signed in + "Play as …": join at once */
+  if (pick === "solo" && u && !err) setTimeout(go, 0);
+  if (!stopWatch) stopWatch = NET.watchRooms(list => { rooms = list; drawRooms(); });
+  drawRooms();
+}
+function drawRooms() {
+  const el = $("#rooms"); if (!el) return;
+  el.innerHTML = rooms.length ? rooms.map(r => `<button class="room" data-room="${esc(r.code)}"><span><b>${esc(r.set || "Class game")}</b><small>${r.phase === "lobby" ? `Waiting to start · ${r.n || 0} joined` : `Playing now · ${r.n || 0} players`}</small></span><b class="c">${esc(r.code)}</b></button>`).join("")
+    : `<p class="muted">No game found yet. Type the code from the board. <span class="uz">Kodni doskadan yozing.</span></p>`;
+}
+
+/* ---------------- connect, and stay connected ---------------- */
+async function enter(sess, quiet) {
+  if (stopWatch) { stopWatch(); stopWatch = null; }
+  Object.assign(me, { id: sess.id, name: sess.name, type: sess.type, room: sess.code });
+  keep("clv-live-" + me.room, { id: me.id });
+  saveSession();
+  setCodeInUrl(me.room);
+  st = null; lastK = 0; lastKey = ""; sentFor = -1; pending = null; gid = ""; removed = false;
+  app.innerHTML = `${top()}<div class="card mid"><p class="big">${quiet ? "Coming back to your game…" : "Connecting…"}</p><p class="uz">${quiet ? "O‘yiningizga qaytilmoqda…" : "Ulanmoqda…"}</p></div>`;
+  try {
+    client = await NET.join(me.room, onMsg, s => { online = s === "online"; drawNet(); if (online) sendJoin(); });
+    client.subscribe(NET.topic(me.room, "state"));
+    sendJoin();
+    clearTimeout(waitT);
+    waitT = setTimeout(() => { if (!st) notFound(); }, 9000);
+  } catch (e) {
+    if (quiet) return joinForm("We could not reach the game. Check the internet, then join again. · Internetni tekshiring.");
+    joinForm("Could not connect. Check the internet and try again. · Ulanib bo‘lmadi.");
+  }
+}
+/* change between "just me" and a team in the middle of a game: same player, same points, no new join */
+let switching = false;
+function switchBox() {
+  switching = true;
+  const u = acct(), last = load("clv-live-last") || {};
+  const team = me.type === "team";
+  app.innerHTML = `${top()}<div class="card"><h2 class="t" style="font-size:22px">How do you play now?<br><span class="uz" style="font-size:15px">Endi qanday o‘ynaysiz? Ballaringiz saqlanadi.</span></h2>
+    <div class="step"><b>Just me · Yakka</b><input class="f" id="swSolo" maxlength="18" value="${esc(team ? (u ? first(u.name) : last.name || "") : me.name)}" aria-label="Your name"><button class="btn" data-sw="solo">${team ? "Play as me" : "Save my name"}</button></div>
+    <div class="step"><b>Team · Jamoa</b><input class="f" id="swTeam" maxlength="18" value="${esc(team ? me.name : (last.team || (u ? "Team " + first(u.name) : "")))}" placeholder="Samarkand" aria-label="Team name"><button class="btn" data-sw="team">${team ? "Save team name" : "Play as a team"}</button></div>
+    <button class="link" data-sw-cancel>Cancel · Bekor qilish</button></div>`;
+  lastKey = "switch";
+}
+function doSwitch(type) {
+  const name = ($(type === "team" ? "#swTeam" : "#swSolo").value || "").trim();
+  if (!name) { const i = $(type === "team" ? "#swTeam" : "#swSolo"); i.focus(); return; }
+  me.type = type; me.name = name.slice(0, 18);
+  const L = load("clv-live-last") || {}; keep("clv-live-last", Object.assign(L, type === "team" ? { team: me.name } : { name: me.name }, { type }));
+  switching = false; saveSession(); sendJoin(); lastKey = ""; update();
+}
+function notFound() {
+  app.innerHTML = `${top()}<div class="card mid"><p class="big">Looking for the game…</p><p class="lead">Check the code: <b>${esc(me.room)}</b></p><p class="uz">Kodni tekshiring.</p>
+    <button class="btn sec" data-leave>Change code · Kodni o‘zgartirish</button></div>`;
+}
+/* keep the code in the address so a reload lands in the same game (other parameters stay) */
+function setCodeInUrl(code) {
+  try { const u = new URL(location.href); if (code) u.searchParams.set("code", code); else u.searchParams.delete("code"); history.replaceState(null, "", u.pathname + u.search); } catch (e) {}
+}
+function saveSession() { keep(SESSION, { code: me.room, id: me.id, name: me.name, type: me.type, at: Date.now() }); }
+function leave() {
+  drop(SESSION); confirmLeave = false; switching = false;
+  if (client) { client.close(); client = null; }
+  st = null; clearTimeout(waitT);
+  setCodeInUrl("");
+  joinForm();
+}
+function sendJoin() { if (client && me.room && !removed) client.publish(NET.topic(me.room, "join"), { id: me.id, name: me.name, type: me.type, av: myAv() }); }
+
+function onMsg(topic, payload) {
+  if (!payload) return;
+  let s; try { s = JSON.parse(payload); } catch (e) { return; }
+  /* the same message can arrive from more than one server: keep only the newest */
+  if (s.k != null) { if (s.k < lastK) return; lastK = s.k; }
+  /* BUG FIX: "Play again" starts the questions from 1 again, so forget answers from the last game */
+  if (s.g && s.g !== gid) { gid = s.g; sentFor = -1; pending = null; lastSent = null; lastKey = ""; }
+  removed = !!(s.out && s.out.includes(me.id));
+  st = s; gotAt = Date.now(); clearTimeout(waitT);
+  if (st.phase === "closed") { drop(SESSION); }
+  else saveSession();
+  if (removed) drop(SESSION);
+  else if (st.players && st.phase !== "closed" && !st.players.some(p => p[0] === me.id)) sendJoin();
+  resendIfLost();
+  update();
+}
+/* An answer sent just as the connection dropped can be lost: send it again until the board has it. */
+function resendIfLost() {
+  if (!pending || !st || !client) return;
+  const open = st.phase === "question" && st.qi === pending.qi;
+  if (!open || (st.answered || []).includes(me.id)) { pending = null; return; }
+  if (Date.now() - pending.at > 700) { pending.at = Date.now(); client.publish(NET.topic(me.room, "ans"), pending.data); }
+}
+setInterval(resendIfLost, 350);
+
+/* ---------------- screens ---------------- */
+function myScore() {
+  const r = (st && st.players || []).slice().sort((a, b) => b[1] - a[1]);
+  const i = r.findIndex(p => p[0] === me.id);
+  return { pos: i + 1, of: r.length, score: i >= 0 ? r[i][1] : 0 };
+}
+let lastScore = 0;
+function top() {
+  const sc = st && st.players ? myScore().score : lastScore; lastScore = sc;
+  return `<div class="top"><span class="dot ${online ? "" : "off"}" title="${online ? "Online" : "Reconnecting"}"></span>
+    ${faceImg()}<button class="who sw" data-switch aria-label="Change: just me or team">${me.type === "team" ? "Team" : "Me"} · <b>${esc(me.name)}</b> <span class="swi">⇄</span></button>
+    <button class="gear" data-settings aria-label="Settings">⚙️</button><span class="score">⭐ ${sc}</span></div>
+    <div id="net">${online ? "" : netMsg()}</div>`;
+}
+const netMsg = () => `<p class="netbar">Reconnecting… stay on this page. Your points are safe.<small>Qayta ulanmoqda… sahifadan chiqmang. Ballaringiz saqlanadi.</small></p>`;
+function drawNet() { const n = $("#net"); if (n) n.innerHTML = online ? "" : netMsg(); const d = $(".dot"); if (d) d.classList.toggle("off", !online); }
+function answeredNow() { return !!st && ((st.answered || []).includes(me.id) || sentFor === st.qi); }
+function screenKey() {
+  if (!st) return "";
+  const ack = (st.answered || []).includes(me.id);
+  return [gid, removed, st.phase, st.qi, st.phase === "question" ? (answeredNow() ? (ack ? "ack" : "sent") : "") : "", st.phase === "lobby" ? st.n : "", confirmLeave].join("|");
+}
+function update() {
+  if (switching) return;                                 /* the "just me / team" panel is open: don't redraw under it */
+  const k = screenKey();
+  if (k === lastKey) return;
+  if (st.phase === "question" && lastKey.split("|").slice(0, 4).join("|") !== k.split("|").slice(0, 4).join("|")) { choice = null; built = []; }
+  lastKey = k;
+  render();
+}
+const rulesHTML = () => `<ul class="rules">
+  <li><i>1</i><span>Look at the board. Read the question.<small>Doskaga qarang, savolni o‘qing.</small></span></li>
+  <li><i>2</i><span>Tap your answer on this phone.<small>Javobni shu telefonda bosing.</small></span></li>
+  <li><i>3</i><span>Right and fast = more points.<small>To‘g‘ri va tez = ko‘proq ball.</small></span></li>
+  <li><i>4</i><span>The first question is practice. No points.<small>Birinchi savol — mashq, ball yo‘q.</small></span></li></ul>`;
+/* Keep a short history on this phone (and in the account when signed in): wrong answers and final results. */
+let lastSent = null;
+const today = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
+function remember() {
+  try {
+    if (st.phase === "reveal" && !st.practice && st.q && st.q.opts && lastSent && lastSent.qi === st.qi && lastSent.room === me.room && lastSent.data.choice != null) {
+      const g = st.gained ? st.gained[me.id] : undefined;
+      if (g === 0 && st.answerText) {
+        const all = load("clv-mistakes") || [], id = "g:" + me.room + ":" + (gid || today()) + ":" + st.qi;
+        if (!all.some(x => x.id === id)) {
+          all.push({ id, l: "game", lt: "Live game", t: Date.now(), q: st.q.text || "", a: st.q.opts[lastSent.data.choice] || "", c: st.answerText, o: st.q.opts.slice(), ci: st.q.opts.indexOf(st.answerText) });
+          keep("clv-mistakes", all.slice(-200));
+        }
+      }
+    }
+    if (st.phase === "end" && st.players && st.players.length) {
+      const { pos, of: n, score } = myScore(), id = me.room + ":" + (gid || today()) + ":" + (st.total || 0);
+      const all = load("clv-games") || [];
+      if (pos > 0 && !all.some(x => x.id === id)) { all.push({ id, t: Date.now(), room: me.room, score, pos, of: n, name: me.name }); keep("clv-games", all.slice(-100)); }
+    }
+  } catch (e) {}
+}
+function render() {
+  clearInterval(tick);
+  if (!st) return;
+  remember();
+  if (confirmLeave) {
+    app.innerHTML = `${top()}<div class="card mid"><p class="big">Leave the game?</p><p class="uz">O‘yindan chiqasizmi?</p>
+      <button class="btn" data-stay>No, keep playing · Yo‘q</button><button class="btn sec" data-leave>Yes, leave · Ha, chiqish</button></div>`;
+    return;
+  }
+  let body = "";
+  const q = st.q, num = st.num != null ? st.num : st.qi + 1, of = st.of || st.total;
+  if (removed) body = `<div class="card mid"><p class="big">The teacher removed you from this game.</p><p class="uz">O‘qituvchi sizni o‘yindan chiqardi.</p><button class="btn" data-leave>Join another game · Boshqa o‘yin</button></div>`;
+  else if (st.phase === "closed") body = `<div class="card mid"><p class="big">The game has ended.</p><p class="uz">O‘yin tugadi.</p>${backLink("btn", "Back to my lessons")}<button class="link" data-leave>Join another game</button></div>`;
+  else if (st.phase === "lobby") body = `<div class="card mid"><div class="sent"><div class="tick">✓</div></div><p class="big">You’re in!</p><p class="uz">Siz o‘yindasiz!</p>
+      <p class="lead">Wait for the teacher to start. <span class="muted">${st.n || 0} joined</span></p>${rulesHTML()}</div>`;
+  else if (st.phase === "question") {
+    const ack = (st.answered || []).includes(me.id);
+    const head = `<div class="qhead">${st.practice ? `<span class="prac">Practice · Mashq</span>` : `<span class="num">Question ${num} of ${of}</span>`}<span class="timer" id="pt">${Math.ceil(st.left || 0)}</span></div>`;
+    if (answeredNow()) body = `${head}<div class="card mid sent"><div class="tick ${ack ? "" : "wait"}">${ack ? "✓" : "…"}</div>
+        <p class="big">${ack ? "Answer received!" : "Sending your answer…"}</p><p class="uz">${ack ? "Javobingiz qabul qilindi!" : "Javob yuborilmoqda…"}</p>
+        <p class="lead muted">Wait for the others. Look at the board.</p></div>`;
+    else {
+      const how = q.how || ["Tap the right answer.", "To‘g‘ri javobni bosing."];
+      const howHTML = `<p class="how">${esc(how[0])}<small>${esc(how[1])}</small></p>`;
+      if (q.type === "build") body = `${head}${howHTML}<div class="slots" id="slots"></div><div class="pool" id="pool"></div><button class="btn" id="sendBuild" disabled>Send · Yuborish</button>`;
+      else if (q.type === "tf") body = `${head}${howHTML}<p class="qtext">${esc(q.text)}</p><div class="opts two">
+          <button class="opt o3" data-c="0"><span class="mk">✓</span><span>Right<br><small>To‘g‘ri</small></span></button>
+          <button class="opt o0" data-c="1"><span class="mk">✗</span><span>Wrong<br><small>Noto‘g‘ri</small></span></button></div>`;
+      else body = `${head}${howHTML}<p class="qtext">${esc(q.text)}</p>
+          <div class="opts">${(q.opts || []).map((t, i) => `<button class="opt o${i}" data-c="${i}">${shape(i)}<span>${esc(t)}</span></button>`).join("")}</div>`;
+    }
+  } else if (st.phase === "reveal" || st.phase === "board") {
+    const g = st.gained ? st.gained[me.id] : undefined, none = g === undefined, ok = g > 0;
+    const { pos, of: n, score } = myScore();
+    const title = none ? (st.phase === "board" ? "Scores" : "Time’s up!") : ok ? "Correct!" : "Not this time";
+    const uz = none ? (st.phase === "board" ? "Ballar" : "Vaqt tugadi!") : ok ? "To‘g‘ri!" : "Bu safar emas";
+    body = `<div class="card mid ${none ? "" : ok ? "good" : "bad"}"><p class="big">${title}</p><p class="uz">${uz}</p>
+      ${ok ? (st.practice ? `<p class="lead">Well done! Now the real game starts.</p>` : `<p class="huge">+${g}</p>`) : ""}
+      ${st.answerText ? `<p class="lead">Answer: <b>${esc(st.answerText)}</b></p>` : ""}
+      ${st.practice ? "" : `<p class="lead">Score <b>${score}</b> · place <b>${pos}</b> of ${n}</p>`}</div>`;
+  } else if (st.phase === "end") {
+    const { pos, of: n, score } = myScore();
+    body = `<div class="card mid ${pos === 1 ? "good" : ""}"><p class="muted" style="font-weight:800">Final result · Natija</p><p class="big">${pos === 1 ? "You won! 🏆" : `Place ${pos} of ${n}`}</p><p class="huge">${score}</p>
+      ${backLink("btn", "Back to my lessons")}<button class="link" data-leave>Join another game</button></div>`;
+  }
+  const leaveLink = removed ? "" : st.phase === "lobby" || st.phase === "question" || st.phase === "board" ? `<button class="link" data-askleave>Leave game · Chiqish</button>` : "";
+  app.innerHTML = top() + body + leaveLink;
+  if (st.phase === "question" && $("#pt")) {
+    const paint = () => { const el = $("#pt"); if (!el) return clearInterval(tick); const left = Math.max(0, Math.ceil((st.left || 0) - (Date.now() - gotAt) / 1000)); el.textContent = left; el.classList.toggle("low", left <= 5); };
+    paint(); tick = setInterval(paint, 200);
+    if (q.type === "build" && !answeredNow()) drawBuild();
+  }
+}
+function drawBuild() {
+  const q = st.q;
+  $("#slots").innerHTML = built.length ? built.map((k, i) => `<button class="w on" data-out="${i}">${esc(q.words[k])}</button>`).join("") + `<span class="w end">${esc(q.end)}</span>`
+    : `<span class="muted">Tap the words below… · Pastdagi so‘zlarni bosing…</span>`;
+  $("#pool").innerHTML = q.words.map((w, k) => built.includes(k) ? "" : `<button class="w" data-in="${k}">${esc(w)}</button>`).join("");
+  $("#sendBuild").disabled = built.length !== q.words.length;
+}
+function send(data) {
+  if (!st || st.phase !== "question" || sentFor === st.qi) return;
+  sentFor = st.qi;
+  /* the seconds left on this phone when the student tapped: the board scores by this, so a slow
+     connection does not cost points */
+  const left = Math.max(0, (st.left || 0) - (Date.now() - gotAt) / 1000);
+  const msg = Object.assign({ id: me.id, qi: st.qi, left: Math.round(left * 100) / 100 }, data);
+  pending = { qi: st.qi, data: msg, at: Date.now() };
+  lastSent = { qi: st.qi, room: me.room, data: Object.assign({}, data) };
+  client.publish(NET.topic(me.room, "ans"), msg);
+  try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+  update();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.room) { const c = $("#code"); if (c) { c.value = b.dataset.room; document.querySelectorAll(".room").forEach(x => x.classList.toggle("sel", x === b)); const n = $("#name"); if (n && !n.value) n.focus(); } return; }
+  if (b.dataset.backlesson != null) { try { window.parent.postMessage({ clv: "close" }, location.origin); } catch (e) {} return; }
+  if (b.dataset.leave != null) return leave();
+  if (b.dataset.askleave != null) { confirmLeave = true; lastKey = ""; return update(); }
+  if (b.dataset.stay != null) { confirmLeave = false; lastKey = ""; return update(); }
+  if (!st || so) return;
+  if (b.dataset.c != null) send({ choice: +b.dataset.c });
+  else if (b.dataset.in != null) { built.push(+b.dataset.in); drawBuild(); }
+  else if (b.dataset.out != null) { built.splice(+b.dataset.out, 1); drawBuild(); }
+  else if (b.id === "sendBuild") send({ order: built.slice() });
+});
+
+/* ---------------- solo: play by yourself, no teacher needed ---------------- */
+const R = window.LiveRounds;
+const SOLO_T = 20;
+let so = null;
+/* each group sees its own lessons: Beginner (group b) → s1, b2…; Elementary → the rest */
+const GRP = () => (window.PLAN && window.PLAN.groupOf ? window.PLAN.groupOf() : "");
+const mySets = () => {
+  /* only lessons the teacher has opened (and "everything so far" made of them) */
+  const PL = window.PLAN, ok = x => x.lesson && (PL.isOpenLesson(x.lesson) || PL.isTeacher());
+  const all = R.sets(), mine = all.filter(ok);
+  const mix = { id: "all", title: "Everything so far", topic: "All open lessons mixed", mixOf: mine.map(x => x.id) };
+  return mine.length > 1 ? [mix].concat(mine) : mine;
+};
+const soloPref = () => { const p = Object.assign({ set: "all", type: "mix", n: 10 }, load("clv-solo") || {}); if (!mySets().some(x => x.id === p.set)) p.set = (mySets()[0] || {}).id; return p; };
+function soloCard() {
+  const P = soloPref(), sets = mySets();
+  const ch = (k, v, label, sub) => `<button data-solo-k="${k}" data-solo-v="${esc(v)}" aria-pressed="${String(P[k]) === String(v)}">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
+  return `<div class="card solo"><h2 class="t" style="font-size:22px">Play by yourself<br><span class="uz" style="font-size:15px">Yakka o‘ynash · o‘qituvchisiz, istalgan vaqtda</span></h2>
+    <div class="step"><b>Game · O‘yin</b><div class="chips">${R.TYPES.map(t => ch("type", t.id, t.name, t.uz)).join("")}</div></div>
+    <div class="step" ${P.type === "vocab" ? "hidden" : ""}><b>Lessons · Darslar</b><div class="chips">${sets.map(x => ch("set", x.id, x.title)).join("")}</div></div>
+    <div class="step"><b>Questions · Savollar</b><div class="chips">${[10, 20, 30].map(n => ch("n", n, String(n))).join("")}</div></div>
+    <button class="btn" data-solo-go>Start · Boshlash</button></div>`;
+}
+async function soloStart() {
+  const P = soloPref(), set = mySets().find(x => x.id === P.set) || mySets()[0];
+  if (stopWatch) { stopWatch(); stopWatch = null; }
+  app.innerHTML = `<div class="card mid"><p class="big">Getting questions…</p><p class="uz">Savollar tayyorlanmoqda…</p></div>`;
+  const rounds = await R.build({ set, type: P.type, rounds: +P.n, base: "../" });
+  if (!rounds.length) { joinForm("No questions for that choice. Choose another game. · Boshqasini tanlang."); return; }
+  so = { rounds, qi: -1, score: 0, right: 0, set: P.type === "vocab" ? "Vocabulary" : set.title, type: P.type, id: "solo:" + Date.now().toString(36), built: [] };
+  soloNext();
+}
+const QAU = new Audio();
+function soloPlay() { const q = so && so.q; if (!q || !q.audio) return; QAU.src = q.audio; QAU.currentTime = 0; const b = $("#qplay"); if (b) b.classList.add("on"); QAU.onended = () => { const x = $("#qplay"); if (x) x.classList.remove("on"); }; QAU.play().catch(() => { if (b) b.classList.remove("on"); }); }
+function soloNext() {
+  clearInterval(tick);
+  so.qi++;
+  if (so.qi >= so.rounds.length) return soloEnd();
+  so.q = so.rounds[so.qi]; so.built = []; so.answered = false; so.at = Date.now();
+  so.limit = so.q.type === "build" ? SOLO_T + 10 : so.q.audio ? SOLO_T + Math.ceil((so.q.dur || 3) * 2) : SOLO_T;
+  soloDraw();
+  if (so.q.audio) { setTimeout(soloPlay, 300); }
+  tick = setInterval(() => {
+    const left = Math.max(0, Math.ceil(so.limit - (Date.now() - so.at) / 1000)), el = $("#pt");
+    if (el) { el.textContent = left; el.classList.toggle("low", left <= 5); }
+    if (left <= 0 && !so.answered) soloAnswer(null);
+  }, 250);
+}
+function soloTop() {
+  return `<div class="top">${faceImg()}<span class="who">Solo · <b>${esc(so.set)}</b></span><button class="gear" data-settings aria-label="Settings">⚙️</button><span class="score">⭐ ${so.score}</span></div>`;
+}
+function soloDraw() {
+  const q = so.q, how = R.how(q);
+  const head = `<div class="qhead"><span class="num">${R.LABEL[q.type] || "Quiz"} · ${so.qi + 1} of ${so.rounds.length}</span><span class="timer" id="pt">${so.limit}</span></div><p class="how">${esc(how[0])}<small>${esc(how[1])}</small></p>`;
+  let body;
+  if (q.type === "build") body = `<div class="slots" id="slots"></div><div class="pool" id="pool"></div><button class="btn" id="sendBuild" disabled>Send · Yuborish</button>`;
+  else if (q.type === "tf") body = `<p class="qtext">${esc(q.text)}</p><div class="opts two"><button class="opt o3" data-sc="0"><span class="mk">✓</span><span>Right<br><small>To‘g‘ri</small></span></button><button class="opt o0" data-sc="1"><span class="mk">✗</span><span>Wrong<br><small>Noto‘g‘ri</small></span></button></div>`;
+  else body = `${q.audio ? `<div class="row" style="display:flex;gap:12px;align-items:center"><button class="qplay" id="qplay" data-solo-play aria-label="Play again">🔊</button><span class="muted">Tap to hear it again · Yana eshitish</span></div>` : ""}<p class="qtext">${esc(q.text)}</p>
+      <div class="opts">${q.opts.map((t, i) => `<button class="opt o${i}" data-sc="${i}">${shape(i)}<span>${esc(t)}</span></button>`).join("")}</div>`;
+  app.innerHTML = soloTop() + head + body + `<button class="link" data-solo-quit>Stop · To‘xtatish</button>`;
+  if (q.type === "build") soloBuild();
+}
+function soloBuild() {
+  const q = so.q;
+  $("#slots").innerHTML = so.built.length ? so.built.map((k, i) => `<button class="w on" data-sout="${i}">${esc(q.words[k])}</button>`).join("") + `<span class="w end">${esc(q.end)}</span>` : `<span class="muted">Tap the words below… · Pastdagi so‘zlarni bosing…</span>`;
+  $("#pool").innerHTML = q.words.map((w, k) => so.built.includes(k) ? "" : `<button class="w" data-sin="${k}">${esc(w)}</button>`).join("");
+  $("#sendBuild").disabled = so.built.length !== q.words.length;
+}
+function soloAnswer(a) {
+  if (!so || so.answered) return;
+  so.answered = true; clearInterval(tick);
+  const q = so.q, t = (Date.now() - so.at) / 1000;
+  const ok = !!a && R.isCorrect(q, a);
+  const pts = ok ? Math.round(1000 * (1 - Math.min(t, so.limit) / so.limit / 2)) : 0;
+  so.score += pts; if (ok) so.right++;
+  if (!ok && q.opts && q.type !== "tf") {                      /* keep the mistake for "Fix my mistakes" on the profile */
+    try {
+      const all = load("clv-mistakes") || [], id = "s:" + so.id + ":" + so.qi;
+      all.push({ id, l: "game", lt: "Solo game", t: Date.now(), q: q.text, a: a && a.choice != null ? q.opts[a.choice] : "", c: R.answerText(q), o: q.opts.slice(), ci: q.correct });
+      keep("clv-mistakes", all.slice(-200));
+    } catch (e) {}
+  }
+  try { navigator.vibrate && navigator.vibrate(ok ? 25 : [40, 40, 40]); } catch (e) {}
+  const last = so.qi + 1 >= so.rounds.length;
+  app.innerHTML = soloTop() + `<div class="card mid ${ok ? "good" : "bad"}"><p class="big">${ok ? "Correct!" : a ? "Not this time" : "Time’s up!"}</p><p class="uz">${ok ? "To‘g‘ri!" : a ? "Bu safar emas" : "Vaqt tugadi!"}</p>
+    ${ok ? `<p class="huge">+${pts}</p>` : `<p class="lead">Answer · Javob: <b>${esc(R.answerText(q))}</b></p>`}
+    <button class="btn" data-solo-next>${last ? "See my result · Natija" : "Next · Keyingisi"} →</button></div>`;
+  const nb = $("[data-solo-next]"); if (nb) nb.focus();
+  if (ok) so.auto = setTimeout(() => { if (so && so.answered) soloNext(); }, 1800);
+}
+function soloEnd() {
+  clearInterval(tick);
+  const n = so.rounds.length, pct = Math.round(so.right / n * 100);
+  try { const all = load("clv-games") || []; all.push({ id: so.id, t: Date.now(), room: "SOLO", solo: true, set: so.set, type: so.type, score: so.score, right: so.right, of: n, pos: 1, name: me.name || "" }); keep("clv-games", all.slice(-100)); } catch (e) {}
+  app.innerHTML = soloTop() + `<div class="card mid ${pct >= 80 ? "good" : ""}"><p class="muted" style="font-weight:800">Your result · Natijangiz</p>
+    <p class="big">${pct >= 90 ? "Excellent! 🏆" : pct >= 70 ? "Well done! 👏" : pct >= 50 ? "Good try! 💪" : "Keep practising! 📚"}</p>
+    <div class="soloscore"><div>${so.score}<small>points · ball</small></div><div>${so.right}/${n}<small>right · to‘g‘ri</small></div><div>${pct}%<small>score</small></div></div>
+    <button class="btn" data-solo-again>Play again · Yana</button><button class="btn sec" data-solo-menu>Choose another game</button>${backLink("link", "Back to my lessons")}</div>`;
+  if (pct >= 70 && window.LiveUI) try { window.LiveUI.confetti(innerWidth / 2, innerHeight / 3, 150); } catch (e) {}
+  so.done = true;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.jpick) { jPick = d.jpick; joinForm(); const n = $("#name"); if (n) { n.focus(); n.select(); } return; }
+  if (d.switch != null) return switchBox();
+  if (d.sw) return doSwitch(d.sw);
+  if (d.swCancel != null) { switching = false; lastKey = ""; return update(); }
+  if (d.soloK) { const P = soloPref(); P[d.soloK] = d.soloK === "n" ? +d.soloV : d.soloV; keep("clv-solo", P);
+    const card = b.closest(".solo"); if (card) { const tmp = document.createElement("div"); tmp.innerHTML = soloCard(); card.replaceWith(tmp.firstElementChild); } return; }
+  if (d.soloGo != null) return soloStart();
+  if (!so) return;
+  if (d.soloPlay != null) return soloPlay();
+  if (d.sc != null) return soloAnswer({ choice: +d.sc });
+  if (d.sin != null) { so.built.push(+d.sin); return soloBuild(); }
+  if (d.sout != null) { so.built.splice(+d.sout, 1); return soloBuild(); }
+  if (b.id === "sendBuild" && so.q && so.q.type === "build" && !so.answered) return soloAnswer({ order: so.built.slice() });
+  if (d.soloNext != null) { clearTimeout(so.auto); return soloNext(); }
+  if (d.soloAgain != null) return soloStart();
+  if (d.soloQuit != null || d.soloMenu != null) { clearInterval(tick); clearTimeout(so.auto); QAU.pause(); so = null; return joinForm(); }
+});
+
+addEventListener("clv-account", () => { if ($("#code") && !client && !so) joinForm(); });
+
+/* ---------------- start: go straight back into a game that was interrupted ---------------- */
+const sess = load(SESSION);
+const urlCode = (new URLSearchParams(location.search).get("code") || "").toUpperCase();
+if (new URLSearchParams(location.search).get("solo")) { joinForm(); setTimeout(() => { const c = document.querySelector(".solo"); if (c) c.scrollIntoView({ block: "start" }); }, 50); }
+else if (sess && Date.now() - sess.at < 3 * 3600000 && (!urlCode || urlCode === sess.code)) enter(sess, true);
+else if (urlCode && EMBED && load("clv-live-last") && load("clv-live-last").name) {   /* from a lesson: join straight away with the last name used */
+  const last = load("clv-live-last"), prev = load("clv-live-" + urlCode);
+  enter({ code: urlCode, name: last.name, type: last.type || "solo", id: prev && prev.id || Math.random().toString(36).slice(2, 10) });
+}
+else joinForm();
+})();
+</script>
+</body>
+</html>

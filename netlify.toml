@@ -1,0 +1,22 @@
+[build]
+  publish = "."
+  # stamp: adds ?v=<commit> to script and style links so a deploy never mixes old and new files
+  # legacy: rewrites scripts into older JavaScript for smart boards and old Android browsers
+  command = "node tools/stamp.cjs && node tools/legacy.cjs"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/avatars/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, stale-while-revalidate=2592000"
+[[headers]]
+  for = "/brand/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=2592000"
+[[headers]]
+  for = "/teacher/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"

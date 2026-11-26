@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/icon-180.png">
+<link rel="manifest" href="/brand/site.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Class game host · {site}</title>
+<script src="../lessons/site.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Rubik:wght@400..800&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../lessons/live.css">
+<link rel="stylesheet" href="../lessons/theme.css">
+</head>
+<body class="host">
+<main id="app" class="screen"></main>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script src="../lessons/plan.js"></script>
+<script src="../lessons/live-sets.js"></script>
+<script src="../lessons/qbank.js"></script>
+<script src="../lessons/live-rounds.js"></script>
+<script src="../lessons/live-net.js"></script>
+<script src="../lessons/live-ui.js"></script>
+<script>
+(() => {
+"use strict";
+const P = window.PLAN, UI = window.LiveUI, NET = window.LiveNet, $ = s => document.querySelector(s), esc = UI.esc, shuffle = UI.shuffle;
+if (!P.isTeacher()) { location.replace("../teacher/"); return; }
+const app = $("#app");
+const REVEAL_MS = 3000, BOARD_MS = 4000, ROUNDS = 30, BOARD_EVERY = 5;
+const R = window.LiveRounds, TYPES = R.TYPES, TYPE_LABEL = R.LABEL, HOW = R.HOW;
+/* A warm-up question so beginners learn how to play before points count */
+const PRACTICE = { type: "mcq", practice: true, text: "Practice: which one is a colour? \u00b7 Mashq: qaysi biri rang?", opts: ["blue", "bread", "bus", "bed"], correct: 0 };
+const withPractice = rounds => { const o = shuffle(PRACTICE.opts.map((t, i) => ({ t, ok: i === 0 }))); return [Object.assign({}, PRACTICE, { opts: o.map(x => x.t), correct: o.findIndex(x => x.ok) })].concat(rounds); };
+const hasPractice = () => !!(S.rounds[0] && S.rounds[0].practice);
+const qNum = () => S.qi + (hasPractice() ? 0 : 1);                 /* question number shown to people */
+const qTotal = () => S.rounds.length - (hasPractice() ? 1 : 0);
+const sets = R.sets();
+const QP = new URLSearchParams(location.search);
+const EMBED = QP.get("embed") === "1" && window.parent !== window;
+const tellLesson = msg => { if (EMBED) try { window.parent.postMessage(Object.assign({ clv: "room" }, msg), location.origin); } catch (e) {} };
+const S = { phase: "setup", room: null, client: null, players: {}, rounds: [], qi: -1, q: null, qStart: 0, answers: {}, limit: 15, qLimit: 15, seq: 0,
+  set: sets.find(x => x.id === QP.get("set")) || sets[0], type: "mix", auto: true, status: "offline", tick: 0, timer: 0, autoAt: 0, lastGain: {}, gid: "", kicked: {} };
+const newGid = () => Math.random().toString(36).slice(2, 8);
+const AV = /^[gb]\d\d$/;
+const face = p => p && p.av ? `<img class="face" src="../avatars/${p.av}.webp" alt="">` : "";
+
+/* ---------- content: shared with solo play (lessons/live-rounds.js) ---------- */
+const buildRounds = () => R.build({ set: S.set, type: S.type, rounds: ROUNDS, base: "../" });
+
+/* ---------- setup ---------- */
+function setup() {
+  S.phase = "setup";
+  app.innerHTML = `<header class="hbar">${EMBED ? `<span class="brand"><i></i>${esc((window.SITE||{}).name||"")} Live</span>` : `<a class="brand" href="../teacher/"><i></i>${esc((window.SITE||{}).name||"")} Live</a>`}<span class="muted">Host a class game</span></header>
+    <section class="wrapc">
+      <h1 class="big">Start a live game</h1>
+      <p class="lead">Teams join from one phone each, or students join on their own phones.</p>
+      <h2 class="h3">1 · Which lessons?</h2>
+      <div class="setgrid">${sets.map(s => `<button class="setcard ${s === S.set ? "sel" : ""}" data-set="${s.id}"><span class="eb">${esc(s.topic)}</span><b>${esc(s.title)}</b></button>`).join("")}</div>
+      <h2 class="h3">2 · Which game?</h2>
+      <div class="setgrid">${TYPES.map(t => `<button class="setcard ${t.id === S.type ? "sel" : ""}" data-type="${t.id}"><b>${esc(t.name)}</b><span class="muted">${esc(t.desc)}</span></button>`).join("")}</div>
+      <h2 class="h3">3 · Settings</h2>
+      <div class="row gap"><span class="muted strong">Time per question:</span>${[10, 15, 20].map(t => `<button class="pill ${t === S.limit ? "sel" : ""}" data-time="${t}">${t} s</button>`).join("")}</div>
+      <div class="row gap"><span class="muted strong">Move on by itself:</span><button class="pill ${S.auto ? "sel" : ""}" data-auto="1">On</button><button class="pill ${S.auto ? "" : "sel"}" data-auto="0">Off</button>
+        <span class="muted">Answer shown ${REVEAL_MS / 1000} s → next question. Scores every ${BOARD_EVERY} questions. You can pause any time.</span></div>
+      <div class="row gap"><button class="btn y xl" data-create>Create game →</button><span class="muted" id="setupMsg"></span></div>
+    </section>`;
+  app.querySelector(".wrapc").insertAdjacentHTML("afterbegin", `<div class="running"><h2 class="h3">Games running now</h2><div id="rooms" class="roomlist"><p class="muted">Looking for games…</p></div></div>`);
+  startWatch();
+}
+let stopWatch = null, roomList = [];
+function startWatch() {
+  if (!stopWatch) stopWatch = NET.watchRooms(list => { roomList = list; drawRooms(); });
+  drawRooms();
+}
+function drawRooms() {
+  const el = $("#rooms"); if (!el) return;
+  const snap = readSnap();
+  const list = roomList.slice();
+  if (snap && !list.some(r => r.code === snap.room)) list.unshift({ code: snap.room, set: (sets.find(x => x.id === snap.setId) || {}).title || "", type: (TYPES.find(t => t.id === snap.type) || {}).name || "", phase: snap.phase, qi: snap.qi, total: snap.rounds.length, n: Object.keys(snap.players).length });
+  el.innerHTML = list.length ? list.map(r => {
+    const mine = snap && snap.room === r.code;
+    return `<div class="roomcard"><span class="rcode">${esc(r.code)}</span><span class="rinfo"><b>${esc(r.set || "")}</b> · ${esc(r.type || "")}<br><span class="muted">${roomStatus(r)}</span></span>
+      ${mine ? `<button class="btn y" data-resume="${esc(r.code)}">Continue</button>` : ""}<button class="pill" data-endroom="${esc(r.code)}">End</button></div>`;
+  }).join("") : `<p class="muted">No games running. Create one below.</p>`;
+}
+function roomStatus(r) { return r.phase === "lobby" ? `Waiting to start · ${r.n || 0} joined` : r.phase === "end" ? "Finished" : `Question ${(r.qi || 0) + 1} of ${r.total || "?"} · ${r.n || 0} playing`; }
+async function endRemote(code) {
+  try {
+    const c = await NET.join(code, () => {}, () => {});
+    c.publish(NET.topic(code, "state"), { v: 2, phase: "closed" }, true);
+    c.publish(NET.roomTopic(code), "", true);
+    setTimeout(() => c.close(), 1800);
+  } catch (e) {}
+  const snap = readSnap(); if (snap && snap.room === code) dropSnap();
+  roomList = roomList.filter(r => r.code !== code); drawRooms();
+}
+async function resume(code) {
+  const snap = readSnap(); if (!snap || snap.room !== code) return;
+  const msg = $("#setupMsg"); if (msg) msg.textContent = "Reconnecting to your game…";
+  try {
+    S.set = sets.find(x => x.id === snap.setId) || sets[0]; S.type = snap.type; S.limit = snap.limit; S.auto = snap.auto;
+    S.rounds = snap.rounds; S.players = snap.players; S.room = snap.room; S.qi = snap.qi; S.gid = snap.gid || newGid(); S.kicked = snap.kicked || {};
+    S.client = await NET.join(code, onMessage, st => { S.status = st; UI.status(st); });
+    S.status = "online";
+    S.client.subscribe(NET.topic(S.room, "join")); S.client.subscribe(NET.topic(S.room, "ans"));
+    if (stopWatch) { stopWatch(); stopWatch = null; }
+    tellLesson({ code: S.room });
+    if (snap.phase === "lobby" || snap.qi < 0) lobby();
+    else if (snap.phase === "question") { S.qi = snap.qi - 1; nextQuestion(); }
+    else { S.q = S.rounds[S.qi]; S.lastGain = {}; board(); }
+  } catch (e) { if (msg) msg.textContent = "Could not reconnect. Check the internet and try again."; }
+}
+async function create() {
+  const msg = $("#setupMsg"); $("[data-create]").disabled = true;
+  msg.textContent = "Preparing questions…";
+  S.rounds = await buildRounds();
+  if (S.rounds.length) S.rounds = withPractice(S.rounds);
+  if (!S.rounds.length) { msg.textContent = "This lesson has no questions for that game. Choose another game."; $("[data-create]").disabled = false; return; }
+  msg.textContent = "Connecting to the live server…";
+  try {
+    const { client, index } = await NET.hostConnect(onMessage, st => { S.status = st; UI.status(st); });
+    S.client = client; S.room = NET.makeRoom(index);
+    if (stopWatch) { stopWatch(); stopWatch = null; }
+    client.subscribe(NET.topic(S.room, "join")); client.subscribe(NET.topic(S.room, "ans"));
+    S.qi = -1; S.players = {}; S.kicked = {}; S.gid = newGid();
+    lobby(); tellLesson({ code: S.room });
+  } catch (e) { msg.textContent = "Could not reach a live server. Check the internet connection and try again."; $("[data-create]").disabled = false; }
+}
+
+/* ---------- state for phones (small messages) ---------- */
+function publish() {
+  if (!S.client) return;
+  const st = { v: 3, g: S.gid, phase: S.phase, qi: S.qi, total: S.rounds.length, num: qNum(), of: qTotal(), k: Date.now() * 100 + (S.seq++ % 100) };
+  const out = Object.keys(S.kicked); if (out.length) st.out = out;
+  if (S.q && S.q.practice && S.phase !== "lobby" && S.phase !== "end") st.practice = true;
+  if (S.phase === "lobby" || S.phase === "board" || S.phase === "end" || S.phase === "reveal") st.players = Object.values(S.players).map(p => [p.id, p.score]);
+  if (S.phase === "lobby") st.n = Object.keys(S.players).length;
+  if (S.phase === "question" || S.phase === "reveal") {
+    const q = S.q;
+    st.q = { type: q.type, text: q.text, how: R.how(q) };
+    if (q.audio) st.q.listen = 1;
+    if (q.opts) st.q.opts = q.opts;
+    if (q.type === "build") { st.q.words = q.words; st.q.end = q.end; }
+  }
+  if (S.phase === "question") { st.left = Math.max(0, S.qLimit - (Date.now() - S.qStart) / 1000); st.answered = Object.keys(S.answers); }
+  if (S.phase === "reveal") { st.correct = S.q.correct; st.answerText = R.answerText(S.q); st.gained = S.lastGain; }
+  S.client.publish(NET.topic(S.room, "state"), st, true);
+  S.lastPub = Date.now();
+  announce(); saveSnap();
+}
+let lastAnn = "", annAt = 0;
+function announce(force) {
+  if (!S.client || !S.room) return;
+  const e = { code: S.room, set: S.set.title, type: TYPES.find(t => t.id === S.type).name, phase: S.phase, qi: S.qi, total: S.rounds.length, n: Object.keys(S.players).length };
+  const sig = JSON.stringify(e);
+  if (!force && sig === lastAnn && Date.now() - annAt < 30000) return;
+  lastAnn = sig; annAt = Date.now(); e.ts = annAt;
+  S.client.publish(NET.roomTopic(S.room), e, true);
+}
+setInterval(() => announce(true), 30000);
+function saveSnap() {
+  try { localStorage.setItem("clv-live-host", JSON.stringify({ room: S.room, setId: S.set.id, type: S.type, limit: S.limit, auto: S.auto, rounds: S.rounds, qi: S.qi, phase: S.phase, players: S.players, gid: S.gid, kicked: S.kicked, savedAt: Date.now() })); } catch (e) {}
+}
+function readSnap() { try { const x = JSON.parse(localStorage.getItem("clv-live-host") || "null"); return x && Date.now() - x.savedAt < 6 * 3600000 && x.phase !== "end" ? x : null; } catch (e) { return null; } }
+function dropSnap() { try { localStorage.removeItem("clv-live-host"); } catch (e) {} }
+function onMessage(topic, payload) {
+  let m; try { m = JSON.parse(payload); } catch (e) { return; }
+  if (topic.endsWith("/join") && m.id && m.name) {
+    if (S.kicked[m.id]) { publish(); return; }                 /* removed by the teacher: do not let them back in */
+    let name = String(m.name).replace(/\s+/g, " ").trim().slice(0, 18) || "Player", type = m.type === "team" ? "team" : "solo";
+    /* two players with the same name get a number, so the board is never confusing */
+    const taken = n => Object.values(S.players).some(p => p.id !== m.id && p.name.toLowerCase() === n.toLowerCase());
+    if (taken(name)) { let k = 2; while (taken(name + " " + k)) k++; name = name + " " + k; }
+    const av = AV.test(m.av || "") ? m.av : "";
+    const isNew = !S.players[m.id];
+    if (isNew) { S.players[m.id] = { id: m.id, name, type, score: 0, av }; UI.ding(); } else { Object.assign(S.players[m.id], { name, type, av }); }
+    if (S.phase === "lobby") renderLobbyList(); else if (isNew) render();
+    publish();
+  } else if (topic.endsWith("/ans") && m.id && S.phase === "question" && m.qi === S.qi && S.players[m.id] && !S.answers[m.id]) {
+    /* time = when the student tapped on their phone (sent as "left"), not when it arrived here;
+       at most 3 s of network delay is credited, and never earlier than that */
+    const arrived = (Date.now() - S.qStart) / 1000;
+    const tapped = typeof m.left === "number" && isFinite(m.left) ? S.qLimit - m.left : arrived;
+    const t = Math.max(0, Math.min(arrived, Math.max(tapped, arrived - 3)));
+    S.answers[m.id] = { choice: m.choice != null ? +m.choice : null, order: Array.isArray(m.order) ? m.order : null, t };
+    const c = $("#ansCount"); if (c) c.textContent = `Answers: ${Object.keys(S.answers).length} / ${Object.keys(S.players).length}`;
+    publish();
+    if (Object.keys(S.answers).length >= Object.keys(S.players).length) reveal();
+  }
+}
+
+/* ---------- game flow ---------- */
+function lobby() { S.phase = "lobby"; render(); publish(); }
+function clearTimers() { clearInterval(S.tick); clearTimeout(S.timer); S.autoAt = 0; }
+function nextQuestion() {
+  clearTimers();
+  S.qi++;
+  if (S.qi >= S.rounds.length) return finish();
+  S.q = S.rounds[S.qi]; S.answers = {}; S.lastGain = {}; S.phase = "question";
+  S.qLimit = S.q.type === "build" ? S.limit + 10 : S.limit;
+  if (S.q.audio) { S.qLimit = S.limit + Math.ceil(S.q.dur * 2) + 3; setTimeout(() => playQ(), 700); setTimeout(() => playQ(true), 700 + (S.q.dur + 1.5) * 1000); }
+  S.qStart = Date.now();
+  render(); publish();
+  S.tick = setInterval(() => {
+    const el = (Date.now() - S.qStart) / 1000, left = S.qLimit - el;
+    const t = $("#tleft"); if (t) t.textContent = Math.max(0, Math.ceil(left));
+    const ring = $("#ring"); if (ring) ring.style.setProperty("--p", Math.max(0, left / S.qLimit).toFixed(3));
+    if (left <= -0.8) reveal();          /* a short grace so answers tapped at the last second still arrive */
+    if (Date.now() - (S.lastPub || 0) > 4000) publish();
+  }, 250);
+}
+/* the sound of a listening question: played twice by itself, and again on "Play again" */
+const QAU = new Audio();
+function playQ(second) {
+  const q = S.q; if (!q || !q.audio || S.phase !== "question") return;
+  if (second && S.playedTwice === S.qi) return;
+  if (second) S.playedTwice = S.qi;
+  QAU.src = q.audio; QAU.currentTime = 0;
+  const b = $("#qplay"); if (b) b.classList.add("on");
+  QAU.onended = () => { const b2 = $("#qplay"); if (b2) b2.classList.remove("on"); };
+  QAU.play().catch(() => { if (b) b.classList.remove("on"); });
+}
+const isCorrect = R.isCorrect;
+function reveal() {
+  if (S.phase !== "question") return;
+  QAU.pause();
+  clearTimers();
+  S.phase = "reveal"; S.lastGain = {};
+  for (const [id, a] of Object.entries(S.answers)) {
+    if (!S.players[id]) continue;
+    if (isCorrect(S.q, a)) { const pts = S.q.practice ? 1 : Math.round(1000 * (1 - Math.min(a.t, S.qLimit) / S.qLimit / 2)); S.lastGain[id] = pts; if (!S.q.practice) S.players[id].score += pts; }
+    else S.lastGain[id] = 0;
+  }
+  render(); publish();
+  if (S.auto) schedule(showBoard() ? board : nextQuestion, REVEAL_MS);
+}
+function showBoard() { if (S.q && S.q.practice) return false; return qNum() % BOARD_EVERY === 0 || S.qi + 1 >= S.rounds.length; }
+function board() { clearTimers(); S.phase = "board"; render(); publish(); if (S.auto) schedule(nextQuestion, BOARD_MS); }
+function finish() { clearTimers(); S.phase = "end"; render(); publish(); setTimeout(() => UI.confetti(innerWidth / 2, innerHeight / 3, 220), 300); }
+function schedule(fn, ms) {
+  clearTimeout(S.timer); S.autoAt = Date.now() + ms; S.timer = setTimeout(fn, ms);
+  clearInterval(S.tick);
+  S.tick = setInterval(() => { const b = $("#autobar"); if (b) b.style.width = Math.max(0, (S.autoAt - Date.now()) / ms * 100) + "%"; }, 100);
+}
+function togglePause() {
+  S.auto = !S.auto;
+  if (S.phase === "question") { render(); return; }        /* the question clock keeps running; pause only stops moving on */
+  if (!S.auto) { clearTimeout(S.timer); clearInterval(S.tick); S.autoAt = 0; }
+  else if (S.phase === "reveal") schedule(showBoard() ? board : nextQuestion, REVEAL_MS);
+  else if (S.phase === "board") schedule(nextQuestion, BOARD_MS);
+  render();
+}
+function closeRoom() {
+  clearTimers();
+  if (S.client) { const c = S.client, room = S.room; c.publish(NET.topic(room, "state"), { v: 2, phase: "closed" }, true); c.publish(NET.roomTopic(room), "", true); setTimeout(() => { c.publish(NET.topic(room, "state"), "", true); c.close(); }, 500); S.client = null; }
+  S.room = null; dropSnap(); tellLesson({ code: null });
+  setup();
+}
+const ranked = () => Object.values(S.players).sort((a, b) => b.score - a.score);
+
+/* ---------- change the game while everyone stays joined ---------- */
+function changeBox() {
+  const c = S.chg, live = S.phase !== "lobby";
+  let box = $("#chgBox"); if (!box) { box = document.createElement("div"); box.id = "chgBox"; box.className = "chgwrap"; document.body.appendChild(box); }
+  box.innerHTML = `<section class="chg" role="dialog" aria-label="Change game"><h2>Change the game <small class="muted">Players stay joined · nobody types the code again</small></h2>
+    <p class="muted strong">Lesson</p><div class="setgrid">${sets.map(s => `<button class="setcard ${s.id === c.set ? "sel" : ""}" data-cset="${s.id}"><span class="eb">${esc(s.topic)}</span><b>${esc(s.title)}</b></button>`).join("")}</div>
+    <p class="muted strong">Game</p><div class="setgrid">${TYPES.map(t => `<button class="setcard ${t.id === c.type ? "sel" : ""}" data-ctype="${t.id}"><b>${esc(t.name)}</b><span class="muted">${esc(t.desc)}</span></button>`).join("")}</div>
+    <div class="row gap"><span class="muted strong">Time per question:</span>${[10, 15, 20].map(t => `<button class="pill ${t === c.limit ? "sel" : ""}" data-ctime="${t}">${t} s</button>`).join("")}</div>
+    ${live ? `<p class="warn">The game now in progress stops and scores start again from 0. Players stay in the room.</p>` : ""}
+    <div class="row gap"><button class="btn y xl" data-capply>${live ? "Start the new game →" : "Apply"}</button><button class="btn" data-ccancel>Cancel</button><span class="muted" id="chgMsg"></span></div></section>`;
+}
+async function applyChange(btn) {
+  const c = S.chg, prev = { set: S.set, type: S.type, limit: S.limit };
+  btn.disabled = true; $("#chgMsg").textContent = "Getting questions…";
+  S.set = sets.find(x => x.id === c.set) || S.set; S.type = c.type; S.limit = c.limit;
+  const rounds = await buildRounds();
+  if (!rounds.length) { Object.assign(S, prev); btn.disabled = false; $("#chgMsg").textContent = "No questions for that choice. Choose another game."; return; }
+  clearTimeout(S.timer); clearInterval(S.tick); S.autoAt = 0;
+  Object.values(S.players).forEach(p => p.score = 0);
+  S.rounds = withPractice(rounds); S.qi = -1; S.q = null; S.answers = {}; S.lastGain = {}; S.gid = newGid();
+  S.chg = null; const box = $("#chgBox"); if (box) box.remove();
+  lobby(); announce(true); saveSnap();
+}
+
+/* ---------- screens ---------- */
+function topBar() {
+  return `<header class="hbar"><span class="brand"><i></i>${esc((window.SITE||{}).name||"")} Live</span><span class="muted">${esc(S.set.title)} · ${esc(TYPES.find(t => t.id === S.type).name)}</span>
+    <span class="code-sm">Code <b>${S.room}</b></span><span id="net" class="net ${S.status}">${S.status === "online" ? "Online" : "Reconnecting…"}</span>
+    ${S.phase !== "lobby" && S.phase !== "end" ? `<button class="pill ${S.auto ? "" : "sel"}" data-pause>${S.auto ? "Pause" : "Resume auto"}</button>` : ""}
+    <button class="pill" data-chg>⚙ Change game</button><button class="pill" data-close>End game</button></header>`;
+}
+function renderLobbyList() {
+  const el = $("#roster"); if (!el) return render();
+  const n = Object.keys(S.players).length;
+  $("#joined").textContent = `${n} joined`;
+  $("[data-start]").disabled = !n;
+  el.innerHTML = Object.values(S.players).map(p => `<span class="chip ${p.type}">${face(p)}${p.type === "team" ? "Team" : "Solo"} · ${esc(p.name)}<button class="x" data-kick="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></span>`).join("") || `<p class="muted">Waiting for players…</p>`;
+}
+function optTiles(q, rev) {
+  if (q.type === "tf") return `<div class="opts two">${q.opts.map((t, i) => `<div class="opt ${i ? "o0" : "o3"} ${rev ? (i === q.correct ? "ok" : "dim") : ""}"><span class="tfmark">${i ? "✗" : "✓"}</span><span>${t}</span></div>`).join("")}</div>`;
+  return `<div class="opts">${q.opts.map((t, i) => `<div class="opt o${i} ${rev ? (i === q.correct ? "ok" : "dim") : ""}">${UI.shape(i)}<span>${esc(t)}</span>${rev && i === q.correct ? '<span class="tick">✓</span>' : ""}</div>`).join("")}</div>`;
+}
+function render() {
+  if (S.phase === "setup") return;
+  const n = Object.keys(S.players).length;
+  let body = "";
+  if (S.phase === "lobby") {
+    body = `<section class="lobby">
+      <div class="joinbox"><p class="muted strong">Go to \u00b7 Saytga kiring</p><p class="url">${esc(location.host)}/play</p><p class="muted strong">Code \u00b7 Kod</p><p class="bigcode">${S.room}</p>
+        <p class="muted">${qTotal()} questions \u00b7 a practice question first</p></div>
+      <div class="roster"><div class="row between"><h2 id="joined">${n} joined</h2><button class="btn y xl" data-start ${n ? "" : "disabled"}>Start →</button></div>
+        <div class="chips" id="roster"></div></div></section>
+      <section class="howto"><h2>How to play \u00b7 Qanday o\u2018ynaladi</h2><ol>
+        <li><b>Open the website on a phone.</b><span>Telefonda saytni oching.</span></li>
+        <li><b>Type the code and your name.</b><span>Kodni va ismingizni yozing.</span></li>
+        <li><b>Team = one phone for the team. Just me = your own phone.</b><span>Jamoa \u2014 bitta telefon. Yakka \u2014 o\u2018z telefoningiz.</span></li>
+        <li><b>Read the question on the board. Tap your answer on the phone.</b><span>Savolni doskadan o\u2018qing, javobni telefonda bosing.</span></li>
+        <li><b>Right and fast = more points!</b><span>To\u2018g\u2018ri va tez = ko\u2018proq ball!</span></li></ol></section>`;
+  } else if (S.phase === "question" || S.phase === "reveal") {
+    const q = S.q, rev = S.phase === "reveal";
+    const left = Math.max(0, S.qLimit - (Date.now() - S.qStart) / 1000);
+    let main = "";
+    if (q.type === "build") main = `<h1 class="qtext small">${esc(q.text)}</h1><div class="wordrow">${(rev ? q.answer : q.words).map(w => `<span class="wtile ${rev ? "ok" : ""}">${esc(w)}</span>`).join("")}<span class="wtile end">${q.end}</span></div>`;
+    else if (q.type === "tf") main = `<h1 class="qtext">${esc(q.text)}</h1>${optTiles(q, rev)}${rev && q.fix ? `<p class="fixline">Correct: <b>${esc(q.fix)}</b></p>` : ""}`;
+    else if (q.audio) main = `<div class="qlisten"><button class="qplay" id="qplay" data-qplay aria-label="Play the sound again">\u{1F50A}</button><div><h1 class="qtext">${esc(q.text)}</h1><p class="muted strong">Tap \u{1F50A} to hear it again \u00b7 Yana eshitish uchun bosing</p></div></div>${optTiles(q, rev)}`;
+    else main = `<h1 class="qtext">${esc(q.text)}</h1>${optTiles(q, rev)}`;
+    const nRight = Object.values(S.lastGain).filter(x => x > 0).length;
+    body = `<section class="qscreen">
+      <div class="row between"><span class="eb">${q.practice ? "Practice \u00b7 Mashq \u2014 no points" : `${TYPE_LABEL[q.type] || "Quiz"} \u00b7 ${qNum()} of ${qTotal()}`}</span>
+        <span class="howline">${esc(R.how(q)[0])}<small>${esc(R.how(q)[1])}</small></span>
+        ${rev ? `<span class="verdict-sm">${nRight} of ${n} correct</span>` : `<span class="ring" id="ring" style="--p:${(left / S.qLimit).toFixed(3)}"><b id="tleft">${Math.ceil(left)}</b></span>`}</div>
+      ${main}
+      ${rev && q.type === "build" ? `<p class="fixline">${nRight} of ${n} got the order right.</p>` : ""}
+      <div class="row between">
+        ${rev ? `<div class="autowrap">${S.auto ? `<span class="muted">${showBoard() ? "Scores next" : "Next question"}</span><span class="autotrack"><i id="autobar"></i></span>` : ""}</div>${showBoard() ? `<button class="btn y xl" data-board>Scores →</button>` : `<button class="btn y xl" data-next>Next question →</button>`}`
+              : `<span class="muted strong" id="ansCount">Answers: ${Object.keys(S.answers).length} / ${n}</span><button class="btn" data-reveal>Show answer now</button>`}
+      </div></section>`;
+  } else if (S.phase === "board") {
+    const r = ranked(), last = S.qi + 1 >= S.rounds.length;
+    body = `<section class="wrapc"><div class="row between"><h1 class="big">Scores</h1><span class="eb">${qNum()} of ${qTotal()} done</span></div>
+      <div class="lboard">${r.slice(0, 6).map((p, k) => `<div class="lrow ${k === 0 ? "first" : ""}"><span class="pos">${k + 1}</span><span class="nm">${face(p)}${esc(p.name)} <small>${p.type === "team" ? "Team" : "Solo"}</small></span>${S.lastGain[p.id] ? `<span class="gain">+${S.lastGain[p.id]}</span>` : ""}<b>${p.score}</b></div>`).join("")}</div>
+      <div class="row between"><div class="autowrap">${S.auto ? `<span class="muted">${last ? "Final results" : "Next question"} in a moment</span><span class="autotrack"><i id="autobar"></i></span>` : ""}</div>
+        <button class="btn y xl" data-next>${last ? "Final results →" : "Next question →"}</button></div></section>`;
+  } else if (S.phase === "end") {
+    const r = ranked(), pod = [r[1], r[0], r[2]];
+    body = `<section class="wrapc"><h1 class="big center">Winners!</h1>
+      <div class="podium">${pod.map((p, k) => p ? `<div class="pod p${[2, 1, 3][k]}">${face(p)}<span class="pname">${esc(p.name)}</span><span class="pscore">${p.score}</span><div class="block">${[2, 1, 3][k]}</div></div>` : `<div class="pod empty"></div>`).join("")}</div>
+      <div class="lboard compact">${r.slice(3).map((p, k) => `<div class="lrow"><span class="pos">${k + 4}</span><span class="nm">${esc(p.name)}</span><b>${p.score}</b></div>`).join("")}</div>
+      <div class="row center gap"><button class="btn y xl" data-again>Play again</button><button class="btn" data-close>Close game</button></div></section>`;
+  }
+  app.innerHTML = topBar() + body;
+  if (S.phase === "lobby") renderLobbyList();
+}
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const d = t.dataset;
+  if (d.qplay != null) { S.playedTwice = S.qi; playQ(); return; }
+  if (d.chg != null) { S.chg = { set: S.set.id, type: S.type, limit: S.limit }; return changeBox(); }
+  if (d.cset) { S.chg.set = d.cset; return changeBox(); }
+  if (d.ctype) { S.chg.type = d.ctype; return changeBox(); }
+  if (d.ctime) { S.chg.limit = +d.ctime; return changeBox(); }
+  if (d.ccancel != null) { S.chg = null; const b = $("#chgBox"); if (b) b.remove(); return; }
+  if (d.capply != null) return applyChange(t);
+  if (d.set) { S.set = sets.find(s => s.id === d.set); setup(); }
+  else if (d.type) { S.type = d.type; setup(); }
+  else if (d.time) { S.limit = +d.time; setup(); }
+  else if (d.auto) { S.auto = d.auto === "1"; setup(); }
+  else if (d.create != null) create();
+  else if (d.start != null) nextQuestion();
+  else if (d.reveal != null) reveal();
+  else if (d.board != null) board();
+  else if (d.next != null) nextQuestion();
+  else if (d.pause != null) togglePause();
+  else if (d.kick) { S.kicked[d.kick] = 1; delete S.players[d.kick]; delete S.answers[d.kick]; renderLobbyList(); publish(); }
+  else if (d.again != null) { t.disabled = true; Object.values(S.players).forEach(p => p.score = 0); S.rounds = withPractice(await buildRounds()); S.qi = -1; S.q = null; S.gid = newGid(); lobby(); }
+  else if (d.close != null) closeRoom();
+  else if (d.resume) resume(d.resume);
+  else if (d.endroom) { t.disabled = true; t.textContent = "Ending…"; endRemote(d.endroom); }
+});
+/* Closing or refreshing this page keeps the game listed: open Live again on this device and tap Continue. */
+setup();
+})();
+</script>
+</body>
+</html>

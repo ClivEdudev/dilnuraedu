@@ -1,0 +1,10 @@
+/* Her colours: warm plum, rose and sage instead of navy and yellow.
+   Loaded after engine.css / live.css, so only these variables change. */
+:root{
+  --ink:#3B2340; --ink2:#53335A; --night:#26152B; --cream:#FFF6F2; --paper:#FFFCFA; --line:#EFD9D3;
+  --yellow:#F7B2A0; --teal:#4F8A78; --mist:#E3CFE0; --slate:#6E5872;
+  --blue:#7A4F9E; --orange:#C0563D; --red:#B4234A; --green:#2F7D5B; --ochre:#9A6A00;
+  --peach:#FFE0D6; --mint:#DCEFE6; --sky:#ECE2F7; --butter:#FFEFC9; --rose:#FFD9E0;
+  --display:'Fredoka','Rubik',Verdana,sans-serif; --body:'Nunito',Verdana,sans-serif;
+}
+html .brand i{background:url(/brand/mark.svg) center/cover no-repeat!important;box-shadow:0 2px 8px rgba(194,100,154,.35)!important;border-radius:28%!important;flex:none}

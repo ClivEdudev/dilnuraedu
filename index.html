@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C2649A">
+<link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/icon-180.png">
+<link rel="manifest" href="/brand/site.webmanifest">
+<title>{site} · English with Navigate A1</title>
+<meta name="description" content="English lessons, games and practice for our Navigate A1 class.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="lessons/app.css">
+<script src="lessons/site.js"></script>
+<script src="lessons/plan.js"></script>
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center;padding:28px}
+.hero h1{font:600 clamp(34px,6vw,58px)/1.05 var(--display)}
+.hero h1 span{color:var(--rose)}
+.blob{aspect-ratio:1;max-width:280px;width:100%;margin-left:auto;border-radius:42% 58% 55% 45%/48% 42% 58% 52%;background:linear-gradient(135deg,var(--coral),var(--rose) 55%,var(--lav));display:grid;place-items:center;font-size:clamp(70px,12vw,120px);box-shadow:0 30px 60px -25px rgba(194,100,154,.6);animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.blob{animation:none}}
+@media (max-width:640px){.hero{grid-template-columns:1fr;padding:22px}.blob{display:none}}
+.les{display:flex;gap:14px;align-items:center;text-decoration:none;padding:16px}
+.les .n{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font:600 22px var(--display);color:#fff;flex:none}
+.les.locked{opacity:.65}
+.les .main{flex:1;min-width:0}
+.les b{font:600 19px/1.2 var(--display);display:block}
+.les small{display:block;color:var(--sub);font-size:14px}
+a.les:hover{transform:translateY(-2px);transition:transform .15s}
+.play{display:flex;flex-direction:column;gap:6px;text-decoration:none;padding:20px}
+.play .e{font-size:38px}
+footer{padding:30px 0 50px;text-align:center;color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="./"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><a class="btn sm line" href="teacher/">👩‍🏫 Teacher sign in</a></div></div></header>
+<main class="wrap"><div class="page">
+  <section class="card tint hero">
+    <div><p class="eb">English · Navigate A1 Beginner</p><h1 style="margin-top:8px">Learn English, <span>step by step</span> 🌷</h1>
+      <p class="sub" style="margin-top:10px;font-size:18px">Our lessons, games and practice in one place. Open today’s lesson on your phone and follow the class.</p>
+      <p class="uz" style="margin-top:6px">Darslar, o‘yinlar va mashqlar bir joyda.</p>
+      <div class="row" style="margin-top:16px"><a class="btn rose lg" href="#lessons">📚 My lessons</a><a class="btn soft lg" href="play/">🎮 Join a game</a></div></div>
+    <div class="blob" aria-hidden="true">📖</div>
+  </section>
+  <section id="lessons"><div class="row between"><div><p class="eb">Lessons · Darslar</p><h2 class="h1" style="font-size:30px">My lessons</h2></div></div>
+    <p class="sub" style="margin:4px 0 12px">Each lesson is two units of the book. A lesson opens when the teacher starts it in class.</p>
+    <div class="grid g2" id="les"></div></section>
+  <section><p class="eb">Games · O‘yinlar</p><h2 class="h1" style="font-size:30px;margin-bottom:12px">Play and practise</h2>
+    <div class="grid g3">
+      <a class="card play" href="play/"><span class="e">🏆</span><b class="h2">Class game</b><span class="sub">Type the code from the board and play with the class.</span><span class="uz">Doskadagi kodni yozing.</span></a>
+      <a class="card play" href="games/"><span class="e">🧩</span><b class="h2">Word games</b><span class="sub">Memory cards, scramble, hangman, odd one out.</span><span class="uz">So‘z o‘yinlari.</span></a>
+      <a class="card play" href="play/"><span class="e">⚡</span><b class="h2">Quick quiz</b><span class="sub">Play alone: 10 questions from our lessons.</span><span class="uz">Yolg‘iz o‘ynang.</span></a>
+    </div></section>
+</div></main>
+<footer><span data-site="name"></span> · English with Navigate A1</footer>
+<script>
+(function () {
+  var P = window.PLAN, C = ["#C2649A", "#4F8A78", "#7A4F9E", "#E07A5F", "#3D7EA6", "#B5838D"];
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  function draw() {
+    document.getElementById("les").innerHTML = P.all.map(function (l, i) {
+      var open = l.ready && (P.isOpenLesson(l.n) || P.isTeacher());
+      var inner = '<span class="n" style="background:' + C[i % C.length] + '">' + l.n + '</span><div class="main"><small>Lesson ' + l.n + ' · ' + esc(l.units) + '</small><b>' + esc(l.title) + '</b><small>' + esc(l.focus) + '</small></div>' + (open ? '<span class="pill ok">Open →</span>' : '<span class="pill info">🔒 Soon</span>');
+      return open ? '<a class="card les" href="' + l.folder + '">' + inner + '</a>' : '<div class="card les locked">' + inner + '</div>';
+    }).join("");
+  }
+  draw();
+  addEventListener("clv-open", draw);
+})();
+</script>
+</body>
+</html>

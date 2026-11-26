@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C2649A">
+<link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+<title>Word games · {site}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../lessons/app.css">
+<script src="../lessons/site.js"></script>
+<script src="../lessons/plan.js"></script>
+<style>
+.gtabs{display:flex;gap:8px;flex-wrap:wrap}
+.gtab{padding:10px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:800;display:flex;gap:8px;align-items:center}
+.gtab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{min-height:440px;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center}
+.score{font:600 18px var(--display);color:var(--sub)}
+/* memory */
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;max-width:720px}
+.mc{aspect-ratio:4/3;border-radius:16px;font:700 clamp(13px,2.4vw,19px)/1.2 var(--body);padding:8px;display:grid;place-items:center;background:linear-gradient(135deg,var(--rose),var(--lav));color:transparent;transition:transform .25s,background .25s;box-shadow:var(--shadow);overflow-wrap:anywhere}
+.mc::after{content:"🌷";color:#fff;font-size:26px;grid-area:1/1}
+.mc.up,.mc.ok{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.mc.up::after,.mc.ok::after{content:none}
+.mc.ok{background:var(--good2);border-color:var(--good);color:var(--good)}
+.mc.uzc.up,.mc.uzc.ok{font-style:italic}
+@media (max-width:520px){.mem{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* letters */
+.word{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.lt{min-width:44px;height:54px;border-radius:12px;display:grid;place-items:center;font:600 28px var(--display);background:var(--card);border:2px solid var(--line);text-transform:uppercase;padding:0 6px}
+.lt.sp{background:none;border:0;min-width:16px}
+.tile{background:var(--sun2);border-color:var(--sun);cursor:pointer}
+.tile:disabled{opacity:.25}
+.kb{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:620px}
+.kb button{width:44px;height:48px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font:700 20px var(--display);text-transform:uppercase}
+.kb button.hit{background:var(--good2);color:var(--good);border-color:var(--good)}
+.kb button.miss{background:var(--bad2);color:var(--bad);border-color:transparent}
+.flower{font-size:64px;letter-spacing:-6px;min-height:80px}
+.hint{font-size:20px;font-weight:800;color:var(--sage)}
+.big{font:600 clamp(26px,5vw,40px)/1.2 var(--display)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:620px}
+.opt{padding:20px 12px;border-radius:18px;background:var(--card);border:2px solid var(--line);font:600 22px var(--display)}
+.opt:hover{border-color:var(--rose)}
+.opt.ok{background:var(--good2);border-color:var(--good);color:var(--good)}
+.opt.no{background:var(--bad2);border-color:var(--bad);color:var(--bad)}
+.board .lt{min-width:64px;height:76px;font-size:40px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="../"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><button class="btn sm soft" id="big">🖥️ Board size</button></div></div></header>
+<main class="wrap"><div class="page">
+  <div><p class="eb">Word games · So‘z o‘yinlari</p><h1 class="h1">Play with our words</h1><p class="sub" id="from" style="margin-top:4px"></p></div>
+  <div class="gtabs" role="group">
+    <button class="gtab" data-g="memory" aria-pressed="true">🃏 Memory</button>
+    <button class="gtab" data-g="scramble">🔀 Scramble</button>
+    <button class="gtab" data-g="flower">🌷 Guess the word</button>
+    <button class="gtab" data-g="odd">🙃 Odd one out</button>
+    <button class="gtab" data-g="meaning">💬 What does it mean?</button>
+  </div>
+  <section class="card stage" id="stage"><p class="sub">Loading words…</p></section>
+</div></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  "use strict";
+  var P = window.PLAN, $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var shuffle = function (a) { var b = a.slice(); for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; } return b; };
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  var W = [], game = "memory", score = 0;
+  function toast(m) { var t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove("on"); }, 1600); }
+  function strip(s) { return String(s || "").replace(/<[^>]*>/g, "").trim(); }
+  /* every word card from the lessons that are open (all of them for the teacher) */
+  function load() {
+    var ls = P.all.filter(function (l) { return l.ready && (P.isOpenLesson(l.n) || P.isTeacher()); });
+    if (!ls.length) ls = P.all.filter(function (l) { return l.ready; }).slice(0, 1);
+    $("#from").textContent = "Words from " + ls.map(function (l) { return "Lesson " + l.n; }).join(", ") + " · " + ls.map(function (l) { return l.units; }).join(", ");
+    var i = 0;
+    (function next() {
+      if (i >= ls.length) return draw();
+      var l = ls[i++]; window.LESSON = undefined;
+      var sc = document.createElement("script"); sc.src = "../" + l.folder + "lesson.js";
+      sc.onload = function () { add(window.LESSON); next(); }; sc.onerror = next; document.head.appendChild(sc);
+    })();
+  }
+  function add(L) {
+    ((L && L.slides) || []).forEach(function (s) {
+      if (s.t !== "words") return;
+      s.items.forEach(function (it) {
+        var en = strip(it[0]), uz = strip(it[1]), tag = it[3] || s.title;
+        [" → ", " / "].forEach(function (sep) {
+          if (en.indexOf(sep) > -1) { var a = en.split(sep), b = uz.split(sep); en = a; uz = b.length === a.length ? b : a.map(function () { return uz; }); }
+        });
+        (Array.isArray(en) ? en : [en]).forEach(function (e, k) { W.push({ en: e.trim(), uz: (Array.isArray(uz) ? uz[k] : uz).trim(), tag: tag }); });
+      });
+    });
+  }
+  var single = function () { return W.filter(function (w) { return /^[a-z ]{3,14}$/i.test(w.en); }); };
+
+  /* ---------- memory: find the English and Uzbek pairs ---------- */
+  function memory() {
+    var set = shuffle(W).slice(0, 6), cards = [], open = [], done = 0, moves = 0;
+    set.forEach(function (w, i) { cards.push({ i: i, t: w.en, uz: false }, { i: i, t: w.uz, uz: true }); });
+    cards = shuffle(cards);
+    $("#stage").innerHTML = '<p class="score">Find the pairs: English + Uzbek · <span id="mv">0</span> moves</p><div class="mem">' + cards.map(function (c, k) { return '<button class="mc ' + (c.uz ? "uzc" : "") + '" data-k="' + k + '">' + esc(c.t) + '</button>'; }).join("") + '</div>';
+    $("#stage").onclick = function (e) {
+      var b = e.target.closest(".mc"); if (!b || b.classList.contains("up") || b.classList.contains("ok") || open.length === 2) return;
+      b.classList.add("up"); open.push(b);
+      if (open.length < 2) return;
+      moves++; $("#mv").textContent = moves;
+      var a = cards[+open[0].dataset.k], c = cards[+open[1].dataset.k];
+      if (a.i === c.i && a.uz !== c.uz) { open.forEach(function (x) { x.classList.add("ok"); }); open = []; done++; if (done === set.length) setTimeout(function () { win("All pairs in " + moves + " moves!", memory); }, 400); }
+      else setTimeout(function () { open.forEach(function (x) { x.classList.remove("up"); }); open = []; }, 900);
+    };
+  }
+  /* ---------- scramble: tap the letters in order ---------- */
+  function scramble() {
+    var w = pick(single()), letters = w.en.replace(/ /g, "").split(""), mix;
+    do { mix = shuffle(letters); } while (mix.join("") === letters.join("") && letters.length > 1);
+    var got = [];
+    function paint() {
+      var shown = [], gi = 0;
+      w.en.split("").forEach(function (ch) { if (ch === " ") shown.push('<span class="lt sp"></span>'); else shown.push('<span class="lt">' + esc(got[gi++] != null ? mix[got[gi - 1]] : "") + '</span>'); });
+      $("#stage").innerHTML = '<p class="score">Score: ' + score + '</p><p class="hint">' + esc(w.uz) + '</p><div class="word">' + shown.join("") + '</div><div class="word">' + mix.map(function (ch, k) { return '<button class="lt tile" data-k="' + k + '" ' + (got.indexOf(k) > -1 ? "disabled" : "") + '>' + esc(ch) + '</button>'; }).join("") + '</div><div class="row"><button class="btn soft" data-undo>↩ Back</button><button class="btn line" data-skip>Show the answer</button></div>';
+    }
+    paint();
+    $("#stage").onclick = function (e) {
+      var t = e.target.closest("[data-k],[data-undo],[data-skip]"); if (!t) return;
+      if (t.dataset.undo != null) { got.pop(); return paint(); }
+      if (t.dataset.skip != null) { toast(w.en); return setTimeout(scramble, 1400); }
+      got.push(+t.dataset.k); paint();
+      if (got.length === letters.length) {
+        var made = got.map(function (k) { return mix[k]; }).join("");
+        if (made.toLowerCase() === letters.join("").toLowerCase()) { score++; win("✓ " + w.en, scramble); }
+        else { toast("Not quite! Try again"); got = []; setTimeout(paint, 500); }
+      }
+    };
+  }
+  /* ---------- guess the word: the flower loses a petal for each wrong letter ---------- */
+  function flower() {
+    var w = pick(single()), word = w.en.toLowerCase(), tried = [], lives = 6;
+    function paint() {
+      var shown = word.split("").map(function (ch) { return ch === " " ? '<span class="lt sp"></span>' : '<span class="lt">' + (tried.indexOf(ch) > -1 ? esc(ch) : "") + '</span>'; }).join("");
+      $("#stage").innerHTML = '<p class="score">Score: ' + score + '</p><div class="flower" aria-label="' + lives + ' petals left">' + "🌸".repeat(lives) + (lives ? "" : "🥀") + '</div><p class="hint">' + esc(w.uz) + '</p><div class="word">' + shown + '</div><div class="kb">' + "abcdefghijklmnopqrstuvwxyz".split("").map(function (c) { var h = tried.indexOf(c) > -1; return '<button data-c="' + c + '" class="' + (h ? (word.indexOf(c) > -1 ? "hit" : "miss") : "") + '" ' + (h ? "disabled" : "") + '>' + c + '</button>'; }).join("") + '</div>';
+    }
+    paint();
+    $("#stage").onclick = function (e) {
+      var b = e.target.closest("[data-c]"); if (!b) return;
+      var c = b.dataset.c; tried.push(c);
+      if (word.indexOf(c) < 0) lives--;
+      paint();
+      if (word.split("").every(function (ch) { return ch === " " || tried.indexOf(ch) > -1; })) { score++; win("✓ " + w.en, flower); }
+      else if (!lives) setTimeout(function () { win("The word was: " + w.en, flower, true); }, 300);
+    };
+  }
+  /* ---------- odd one out: three from one topic, one from another ---------- */
+  function odd() {
+    var tags = {}; W.forEach(function (w) { (tags[w.tag] = tags[w.tag] || []).push(w); });
+    var good = Object.keys(tags).filter(function (t) { return tags[t].length >= 3; });
+    if (good.length < 2) { $("#stage").innerHTML = '<p class="sub">Not enough topics yet.</p>'; return; }
+    var t1 = pick(good), t2 = pick(good.filter(function (t) { return t !== t1; }));
+    var three = shuffle(tags[t1]).slice(0, 3), one = pick(tags[t2]), all = shuffle(three.concat([one]));
+    $("#stage").innerHTML = '<p class="score">Score: ' + score + '</p><p class="big">Which one is different?</p><p class="uz">Qaysi biri boshqacha?</p><div class="opts">' + all.map(function (w, k) { return '<button class="opt" data-k="' + k + '">' + esc(w.en) + '</button>'; }).join("") + '</div>';
+    $("#stage").onclick = function (e) {
+      var b = e.target.closest(".opt"); if (!b || $("#stage").dataset.lock) return;
+      var ok = all[+b.dataset.k] === one; $("#stage").dataset.lock = "1";
+      document.querySelectorAll(".opt").forEach(function (x) { if (all[+x.dataset.k] === one) x.classList.add("ok"); });
+      if (!ok) b.classList.add("no"); else score++;
+      setTimeout(function () { delete $("#stage").dataset.lock; odd(); }, 1500);
+    };
+  }
+  /* ---------- what does it mean: English → Uzbek ---------- */
+  function meaning() {
+    var w = pick(W), others = shuffle(W.filter(function (x) { return x.uz !== w.uz; })).slice(0, 3), all = shuffle(others.concat([w]));
+    $("#stage").innerHTML = '<p class="score">Score: ' + score + '</p><p class="big">' + esc(w.en) + '</p><p class="uz">Ma’nosi nima?</p><div class="opts">' + all.map(function (x, k) { return '<button class="opt" data-k="' + k + '">' + esc(x.uz) + '</button>'; }).join("") + '</div>';
+    $("#stage").onclick = function (e) {
+      var b = e.target.closest(".opt"); if (!b || $("#stage").dataset.lock) return;
+      $("#stage").dataset.lock = "1"; var ok = all[+b.dataset.k] === w;
+      document.querySelectorAll(".opt").forEach(function (x) { if (all[+x.dataset.k] === w) x.classList.add("ok"); });
+      if (!ok) b.classList.add("no"); else score++;
+      setTimeout(function () { delete $("#stage").dataset.lock; meaning(); }, 1300);
+    };
+  }
+  function win(msg, again, sad) {
+    $("#stage").innerHTML = '<div style="font-size:64px">' + (sad ? "🌱" : "🎉") + '</div><p class="big">' + esc(msg) + '</p><button class="btn rose lg" id="again">' + (sad ? "Try another" : "Next") + ' →</button>';
+    $("#again").onclick = again; $("#again").focus();
+  }
+  var G = { memory: memory, scramble: scramble, flower: flower, odd: odd, meaning: meaning };
+  function draw() { if (!W.length) { $("#stage").innerHTML = '<p class="sub">No words yet: the games open with the first lesson.</p>'; return; } G[game](); }
+  document.querySelectorAll(".gtab").forEach(function (b) { b.addEventListener("click", function () { game = b.dataset.g; score = 0; document.querySelectorAll(".gtab").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); draw(); }); });
+  $("#big").addEventListener("click", function () { document.body.classList.toggle("board"); document.documentElement.style.fontSize = document.body.classList.contains("board") ? "125%" : ""; });
+  load();
+})();
+</script>
+</body>
+</html>

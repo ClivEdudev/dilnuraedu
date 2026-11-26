@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+<title>Room plan · {site}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../lessons/app.css">
+<script src="../lessons/site.js"></script>
+<script src="../lessons/room.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="../"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><span class="pill info" data-site="room"></span></div></div></header>
+<main class="wrap"><div class="page" id="page"><div class="empty">Loading…</div></div></main>
+<script>
+(function () {
+  var R = window.ROOM, S = window.SITE, esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var wk = R.key(R.monday(new Date())), room = null;
+  function draw() {
+    var page = document.getElementById("page");
+    if (!room) { page.innerHTML = '<div class="card empty"><span class="big">🚪</span>No room plan yet.</div>'; return; }
+    var w = (room.weeks || {})[wk], mon = R.parse(wk), sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+    var blocks = R.blocks(room, wk, room.groups || []).filter(function (b) { return b.who !== "busy"; });
+    var days = room.days || [1, 2, 3, 4, 5, 6], today = R.key(new Date());
+    var h = '<div class="row between"><div><p class="eb">' + esc(S.room) + ' · ' + esc(S.teacher) + ' and ' + esc(S.partner) + '</p><h1 class="h1">Who has the room</h1></div>' +
+      '<div class="row"><button class="icon" data-d="-7" aria-label="Previous week">‹</button><b>' + mon.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ' – ' + sun.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + '</b><button class="icon" data-d="7" aria-label="Next week">›</button></div></div>';
+    if (!w) h += '<div class="card" style="background:var(--sun2);border-color:transparent">This week is not planned yet. Showing ' + esc(S.partner) + '’s usual classes only.</div>';
+    h += '<div class="grid g3">' + days.map(function (d) {
+      var dt = R.dateOf(wk, d), list = blocks.filter(function (b) { return b.day === d; }).sort(function (a, b) { return a.from - b.from; });
+      return '<div class="card"' + (R.key(dt) === today ? ' style="border-color:var(--rose);border-width:2px"' : '') + '><h2 class="h3">' + R.DAYS[d] + ' ' + dt.getDate() + ' ' + dt.toLocaleDateString("en-GB", { month: "short" }) + '</h2><div class="list" style="margin-top:6px">' +
+        (list.length ? list.map(function (b) { return '<div class="item"><span class="pill ' + (b.who === "me" ? "no" : "info") + '" style="' + (b.who === "me" ? "background:var(--rose2);color:var(--rose)" : "") + '">' + R.hm(b.from) + '–' + R.hm(b.to) + '</span><div class="main"><b>' + esc(b.who === "me" ? S.teacher : S.partner) + '</b><small>' + esc(b.who === "me" ? "class" : (b.label || "class")) + '</small></div></div>'; }).join("") : '<p class="muted small">Room is free all day</p>') + '</div></div>';
+    }).join("") + '</div>';
+    page.innerHTML = h;
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (!b) return; var d = R.parse(wk); d.setDate(d.getDate() + +b.dataset.d); wk = R.key(d); draw(); });
+  fetch("/api/room", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { room = j.room; draw(); }).catch(function () { draw(); });
+})();
+</script>
+</body>
+</html>
