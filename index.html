@@ -17,6 +17,7 @@
 <script src="lessons/ambient.js" defer></script>
 <script src="lessons/plan.js"></script>
 <script src="lessons/icons.js"></script>
+<script src="lessons/account.js"></script>
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;align-items:center;padding:36px 0 20px}
 .hero h1{font:400 clamp(40px,6.4vw,74px)/1.02 var(--display);letter-spacing:-.03em}
@@ -63,7 +64,7 @@ footer{padding:50px 0 50px;color:var(--sub);font-size:14px;display:flex;justify-
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="./"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><a class="btn sm line" href="teacher/" id="tlink">Teacher</a></div></div></header>
+<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="./"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><a class="btn sm soft" href="me/" id="melink">Sign in</a><a class="btn sm line" href="teacher/" id="tlink">Teacher</a></div></div></header>
 <main class="wrap">
   <section class="hero">
     <div><p class="eb">English · Navigate A1 Beginner</p>
@@ -104,6 +105,13 @@ footer{padding:50px 0 50px;color:var(--sub);font-size:14px;display:flex;justify-
   document.getElementById("cta1").innerHTML = I("book") + " My lessons";
   document.getElementById("cta2").innerHTML = I("game") + " Join a game";
   document.getElementById("tlink").innerHTML = I("lock") + " Teacher";
+  /* student account: "Sign in" until they sign in with Telegram, then their name (opens the profile) */
+  function me() {
+    var A = window.CLV_ACCOUNT, u = A && A.user, el = document.getElementById("melink");
+    el.innerHTML = u ? I("user") + ' <span>' + esc(String(u.name || "Me").split(" ")[0]) + "</span>" : I("send") + ' <span>Sign in</span>';
+    el.title = u ? "My profile · Profilim" : "Sign in with Telegram · Telegram orqali kirish";
+  }
+  me(); addEventListener("clv-account", me);
   function draw() {
     document.getElementById("les").innerHTML = P.all.map(function (l) {
       var open = l.ready && (P.isOpenLesson(l.n) || P.isTeacher());

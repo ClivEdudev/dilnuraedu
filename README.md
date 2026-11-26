@@ -21,6 +21,13 @@ Edit `lessons/site.js` (`name`, `teacher`, `partner`, `room`) and `brand/site.we
 Netlify, publish directory `.`, functions in `netlify/functions` (Netlify Blobs store `navclass`).
 Forgot the teacher password: set `RESET_PASSWORD=yes` in Netlify, open /teacher/, choose a new one, remove the variable.
 
+## Telegram bot (@dilnuraedubot)
+Code: `netlify/lib/bot.mjs` (Blobs store `navbot`). Netlify environment variables:
+`TELEGRAM_BOT_TOKEN` (from @BotFather, never in the code), optional `TELEGRAM_BOT_USERNAME` (default dilnuraedubot)
+and `PUBLIC_URL` (default https://dilnuraedu.netlify.app). The webhook sets itself on the first sign-in;
+`/api/health?fix=1` sets it again. The teacher connects her Telegram on the dashboard (Telegram tab).
+Students sign in at /me/ (or the Sign in button on lesson pages).
+
 ## Lessons
 `lessons/plan.js` lists the six paired-unit lessons. A lesson is `lessons/NN/lesson.js` (same slide and game
 format as ClivEdu Class) + `lessons/NN/index.html` + a set in `lessons/live-sets.js`; set `ready: true` in plan.js.

@@ -6,10 +6,12 @@
      data/main        { v, t, ... }    everything on the dashboard (only the teacher can read it)
      data/room        { v, t, ... }    the room plan (anyone with the link can read it: no student data)
      meta/open        { keys: [] }     lessons open for students ("1", "2", …)
+   Telegram (@dilnuraedubot, student sign-in, homework, the bot's teacher panel): netlify/lib/bot.mjs.
    Forgot the password? Set the environment variable RESET_PASSWORD=yes on Netlify, open /teacher/,
    choose a new password, then remove the variable. */
 import { getStore } from "@netlify/blobs";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { botRoute } from "../lib/bot.mjs";
 
 const env = k => (globalThis.Netlify && Netlify.env.get(k)) || (globalThis.process && process.env[k]) || "";
 const db = () => globalThis.__NAV_DB || getStore({ name: "navclass", consistency: "strong" });
@@ -41,10 +43,12 @@ async function save(key, doc, base) {
   return json({ ok: true, v: next.v, t: next.t });
 }
 
-export default async req => {
+export default async (req, context) => {
   const url = new URL(req.url), path = url.pathname.replace(/^\/api/, "").replace(/\/$/, "") || "/", method = req.method;
   const body = async () => { try { return await req.json(); } catch (e) { return {}; } };
   try {
+    const fromBot = await botRoute(req, context, path, async () => !!(await signedIn(req)));
+    if (fromBot) return fromBot;
     /* ---- public ---- */
     if (path === "/open" && method === "GET") return json({ open: (((await get("meta/open")) || {}).keys) || [] });
     if (path === "/room" && method === "GET") { const r = await get("data/room"); return json({ room: r || null }); }

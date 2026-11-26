@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/icon-180.png">
+<link rel="manifest" href="/brand/site.webmanifest">
+<title>My profile · {site}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="../lessons/app.css">
+<script src="../lessons/site.js"></script>
+<script src="../lessons/ambient.js" defer></script>
+<script src="../lessons/icons.js"></script>
+<script src="../lessons/account.js"></script>
+<style>
+/* Student profile: sign in with Telegram, points, homework, practise my mistakes, my group. */
+.me{display:flex;gap:16px;align-items:center}
+.me .face{width:76px;height:76px;border-radius:50%;background:var(--sun2,#F6E7C8);display:grid;place-items:center;font:600 30px var(--display);color:var(--ink);flex:none;overflow:hidden;border:3px solid var(--card)}
+.me .face img{width:100%;height:100%;object-fit:cover}
+.me h1{font:500 clamp(28px,6vw,40px)/1.05 var(--display);margin:0;overflow-wrap:anywhere}
+.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stats4 div{background:var(--bg2);border-radius:16px;padding:12px 8px;text-align:center}
+.stats4 b{display:block;font:600 28px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.stats4 span{font-size:12px;color:var(--sub);font-weight:600}
+@media (max-width:480px){.stats4{grid-template-columns:repeat(2,1fr)}}
+.tgbtn{background:#229ED9!important;color:#fff!important;border-color:#229ED9!important}
+.hw{border-left:3px solid var(--gold,#E2B460);background:var(--bg2);border-radius:12px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hw small{display:block;color:var(--sub);font-weight:600;font-size:13px;margin-bottom:4px;white-space:normal}
+.hw .row{margin-top:10px;white-space:normal}
+.prac{border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.prac .q{font:500 22px/1.3 var(--display);overflow-wrap:anywhere}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:8px}
+.opt{font:500 16px var(--body);padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
+.opt.ok{background:color-mix(in srgb,var(--good) 14%,var(--card));border-color:var(--good)}
+.opt.no{background:color-mix(in srgb,var(--bad) 12%,var(--card));border-color:var(--bad)}
+.bar{height:6px;border-radius:9px;background:var(--bg2);overflow:hidden}.bar i{display:block;height:100%;background:var(--sage,#3F6F5F);transition:width .3s}
+.good{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.mrow{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:15px;flex-wrap:wrap}
+.mrow:first-child{border-top:0}.mrow .q{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.mrow s{color:var(--bad)}.mrow b{color:var(--good)}
+.chart{display:flex;align-items:flex-end;gap:5px;height:96px}
+.chart div{flex:1;background:var(--sage,#3F6F5F);border-radius:5px 5px 0 0;min-height:3px}
+.chart div.z{background:var(--line)}
+.days{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:6px}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.faces button{padding:0;border:2px solid transparent;border-radius:50%;background:none;cursor:pointer;aspect-ratio:1;overflow:hidden}
+.faces button[aria-pressed=true]{border-color:var(--rose)}
+.faces img{width:100%;height:100%;object-fit:cover;display:block}
+/* the sign-in steps come from account.js */
+.clvgrp>b{display:none}.clvacc{display:none}
+.clvwait ol{margin:0;padding-left:20px;line-height:1.6}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="../"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><a class="btn sm line" href="../" id="back">My lessons</a></div></div></header>
+<main class="wrap"><div class="page" id="app"></div></main>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var I = window.ICON;
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var load = function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  var keep = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  var A = function () { return window.CLV_ACCOUNT; };
+  var day = function (t) { return new Date((t || Date.now()) + 5 * 3600e3).toISOString().slice(0, 10); };
+  var norm = function (x) { return String(x).toLowerCase().replace(/[‘’`]/g, "'").replace(/\b(\w+)n't\b/g, "$1 not").replace(/\bi'm\b/g, "i am").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); };
+  var homework = null, days = null, groups = [], prac = null, edit = { group: null, notify: null, avatar: null }, msg = "";
+  var FACES = []; ["g", "b"].forEach(function (k) { for (var i = 1; i <= 12; i++) FACES.push(k + (i < 10 ? "0" : "") + i); });
+  $("#back").innerHTML = I("left") + " My lessons";
+
+  function toast(t) { var el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove("on"); }, 2600); }
+  var mistakes = function () { return load("clv-mistakes", []); };
+  var openM = function () { return mistakes().filter(function (m) { return !m.fx; }); };
+  function stats() {
+    var pts = load("clv-points", {}), s = A() && A().summary;
+    var total = Object.keys(pts).reduce(function (a, k) { return a + (+pts[k] || 0); }, 0);
+    return { points: s ? Math.max(s.points, total) : total, lessons: Object.keys(pts).filter(function (k) { return pts[k] > 0; }).length, streak: s ? s.streak : 0, open: openM().length };
+  }
+  function face(u) {
+    var av = (edit.avatar != null ? edit.avatar : (u && u.avatar)) || load("clv-avatar", "");
+    return /^[gb]\d\d$/.test(av || "") ? '<img src="/avatars/' + av + '.webp" alt="">' : u ? esc(String(u.name || "?").charAt(0).toUpperCase()) : I("user");
+  }
+
+  function practiceHTML() {
+    if (prac.i >= prac.list.length) return '<div class="prac"><p class="q">🎉 Done! ' + prac.fixed + ' of ' + prac.list.length + ' fixed.</p><p class="uz">Zo‘r! ' + prac.fixed + ' ta xato tuzatildi.</p><div class="row"><button class="btn rose" data-act="again">Practise again</button><button class="btn line" data-act="stop">Close</button></div></div>';
+    var m = prac.list[prac.i], done = prac.ans != null, body;
+    if (m.o && m.o.length && !m.w) body = '<div class="opts">' + prac.order.map(function (j) {
+      var cls = !done ? "" : (m.o[j] === m.c ? "ok" : (j === prac.ans ? "no" : ""));
+      return '<button class="opt ' + cls + '" data-opt="' + j + '"' + (done ? " disabled" : "") + '>' + esc(m.o[j]) + '</button>'; }).join("") + '</div>';
+    else body = '<input class="in" id="pin" autocomplete="off" spellcheck="false" placeholder="Write it… · Yozing…"' + (done ? " disabled" : "") + ' value="' + esc(prac.typed || "") + '">' + (done ? "" : '<button class="btn rose" data-act="check" style="align-self:flex-start">Check</button>');
+    var res = !done ? "" : prac.good ? '<p class="good">✓ Correct! Fixed. · To‘g‘ri!</p>' : '<p class="bad">✗ The answer is: ' + esc(m.c) + '</p>';
+    return '<div class="prac"><div class="bar"><i style="width:' + Math.round(prac.i / prac.list.length * 100) + '%"></i></div><span class="eb">' + esc(m.lt || m.l || "") + ' · ' + (prac.i + 1) + ' / ' + prac.list.length + '</span>' +
+      '<p class="q">' + esc(m.q || "") + '</p>' + body + res + (done ? '<button class="btn rose" data-act="next" style="align-self:flex-start">Next ' + I("arrow") + '</button>' : "") + '</div>';
+  }
+  function startPractice() { var list = openM().slice().reverse().slice(0, 10); if (!list.length) return; prac = { list: list, i: 0, fixed: 0 }; nextQ(true); }
+  function nextQ(first) {
+    if (!first) prac.i++;
+    prac.ans = null; prac.good = false; prac.typed = "";
+    var m = prac.list[prac.i]; if (m && m.o) prac.order = m.o.map(function (_, j) { return j; }).sort(function () { return Math.random() - .5; });
+    draw(); setTimeout(function () { var p = $("#pin"); if (p) p.focus(); }, 20);
+  }
+  function answer(good, ans) {
+    var m = prac.list[prac.i]; prac.ans = ans; prac.good = good;
+    if (good) { prac.fixed++; var all = mistakes(), x = all.find(function (y) { return y.id === m.id; }); if (x) { x.fx = 1; keep("clv-mistakes", all); } }
+    draw();
+  }
+
+  function draw() {
+    var acc = A(), u = acc && acc.user, s = stats(), op = openM().slice().reverse(), all = mistakes();
+    var h = '<section class="card"><div class="me"><span class="face">' + face(u) + '</span><div><p class="eb">' + (u ? "My profile · Profilim" : "Profilim") + '</p><h1>' + (u ? esc(u.name) : "My profile") + '</h1>' +
+      '<p class="sub small" style="margin-top:6px">' + (u ? (u.username ? "@" + esc(u.username) + " · " : "") + "Telegram ✓" + (u.groupName ? " · " + esc(u.groupName) : "") + (u.teacher ? " · Teacher" : "") : "Not signed in yet") + '</p></div></div>' +
+      '<div class="stats4" style="margin-top:18px"><div><b>' + s.points + '</b><span>⭐ points · ball</span></div><div><b>' + s.streak + '</b><span>🔥 days in a row</span></div><div><b>' + s.lessons + '</b><span>📚 lessons · dars</span></div><div><b>' + s.open + '</b><span>🎯 to fix · xato</span></div></div>';
+    if (!u) h += '<div style="margin-top:18px"><p>Sign in with Telegram to keep your points on every phone and get homework from your teacher in Telegram.</p><p class="uz">Telegram orqali kiring: ballaringiz saqlanadi, uy vazifalari Telegramga keladi.</p>' + (acc ? acc.panelHTML() : "") + '</div>';
+    if (u && u.teacher) h += '<div class="row" style="margin-top:16px"><a class="btn sm soft" href="../teacher/#telegram">' + I("grid") + ' Open the dashboard</a></div>';
+    h += '</section>';
+    if (u) h += '<section class="card"><h2 class="h3">📝 Homework <span class="uz">Uy vazifasi</span></h2><div class="list" style="gap:10px;margin-top:12px">' +
+      (homework == null ? '<p class="muted">Loading…</p>' : homework.length ? homework.map(function (x) {
+        return '<div class="hw"><small>' + esc(day(x.t)) + '</small>' + esc(x.text) + (x.file ? '<div class="row"><span class="small muted">📎 ' + esc(x.file.name) + '</span><button class="btn sm soft" data-hw="dl" data-id="' + esc(x.id) + '">' + I("download") + ' Download</button><button class="btn sm tgbtn" data-hw="tg" data-id="' + esc(x.id) + '">' + I("send") + ' Send to my Telegram</button></div>' : "") + '</div>';
+      }).join("") : '<p class="muted">No homework yet. 🎉 · Hozircha yo‘q.</p>') + '</div></section>';
+    h += '<section class="card"><h2 class="h3">🎯 My mistakes <span class="uz">Xatolarim</span></h2><p class="sub small" style="margin:6px 0 12px">Every wrong answer from lessons and games comes here. Practise until they are fixed!</p>' +
+      (prac ? practiceHTML() : op.length ? '<button class="btn rose" data-act="practice">' + I("play") + ' Practise my mistakes (' + Math.min(10, op.length) + ')</button>' : '<p class="good">' + (all.length ? "All fixed! 🌟 Hammasi tuzatildi!" : "No mistakes yet. Keep going! 👍") + '</p>') +
+      (op.length && !prac ? '<div style="margin-top:12px">' + op.slice(0, 30).map(function (m) { return '<div class="mrow"><span class="pill info">' + esc(m.lt || m.l || "") + '</span><span class="q">' + esc(m.q) + ' — <s>' + esc(m.a) + '</s> → <b>' + esc(m.c) + '</b></span></div>'; }).join("") + '</div>' : "") + '</section>';
+    if (days) {
+      var keys = []; for (var i = 13; i >= 0; i--) keys.push(day(Date.now() - i * 864e5));
+      var max = Math.max.apply(null, [10].concat(keys.map(function (k) { return days[k] || 0; })));
+      h += '<section class="card"><h2 class="h3">My last two weeks <span class="uz">Oxirgi 2 hafta</span></h2><div class="chart" style="margin-top:14px" role="img" aria-label="Points per day">' +
+        keys.map(function (k) { return '<div class="' + (days[k] ? "" : "z") + '" style="height:' + Math.max(3, (days[k] || 0) / max * 100) + '%" title="' + k + ': ' + (days[k] || 0) + '"></div>'; }).join("") +
+        '</div><div class="days"><span>' + keys[0].slice(5) + '</span><span>today · bugun</span></div></section>';
+    }
+    if (u) {
+      var g = edit.group != null ? edit.group : (u.group || ""), n = edit.notify != null ? edit.notify : u.notify !== false, av = edit.avatar != null ? edit.avatar : (u.avatar || "");
+      h += '<section class="card"><h2 class="h3">Edit my profile <span class="uz">Tahrirlash</span></h2><div class="fgrid" style="margin-top:14px">' +
+        '<label class="f full">My name · Ismim<input class="in" id="pname" maxlength="40" value="' + esc(u.name) + '"></label>' +
+        (groups.length ? '<div class="f full"><span>My group · Guruhim</span><div class="chips" id="pgroup">' + groups.map(function (x) { return '<button class="chip" data-g="' + esc(x.id) + '" aria-pressed="' + (g === x.id) + '">' + esc(x.name) + '</button>'; }).join("") + '</div></div>' : "") +
+        '<div class="f full"><span>Messages in Telegram · Telegram xabarlari</span><div class="chips"><button class="chip" data-n="1" aria-pressed="' + n + '">🔔 On</button><button class="chip" data-n="0" aria-pressed="' + !n + '">🔕 Off</button></div></div>' +
+        '<div class="f full"><span>My picture · Rasmim</span><div class="faces">' + FACES.map(function (id) { return '<button data-av="' + id + '" aria-pressed="' + (av === id) + '" aria-label="Picture ' + id + '"><img src="/avatars/' + id + '.webp" alt="" loading="lazy"></button>'; }).join("") + '</div></div>' +
+        '<div class="row full"><button class="btn rose" data-act="save">' + I("check") + ' Save · Saqlash</button><button class="btn line" data-act="out">' + I("out") + ' Sign out</button>' + (msg ? '<span class="err">' + esc(msg) + '</span>' : "") + '</div></div></section>';
+    }
+    $("#app").innerHTML = h;
+  }
+
+  document.addEventListener("click", async function (e) {
+    var acc = A();
+    var ab = e.target.closest("[data-acc]"); if (ab && acc) { acc.onClick(ab); return; }
+    var hb = e.target.closest("[data-hw]");
+    if (hb) {
+      var x = (homework || []).find(function (y) { return y.id === hb.dataset.id; }); if (!x) return;
+      hb.disabled = true;
+      try {
+        if (hb.dataset.hw === "dl") { await acc.download("/homework/file?id=" + encodeURIComponent(x.id), x.file.name); toast("✓ Downloaded"); }
+        else { var j = await acc.api("/homework/telegram", { body: { id: x.id } }); toast(j.ok ? "✓ Sent to your Telegram" : "Press START in the bot first"); }
+      } catch (er) { toast(er.message); }
+      hb.disabled = false; return;
+    }
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.opt != null && prac && prac.ans == null) { var m = prac.list[prac.i], k = +b.dataset.opt; return answer(m.o[k] === m.c, k); }
+    if (b.dataset.g != null) { edit.group = b.dataset.g; return draw(); }
+    if (b.dataset.n != null) { edit.notify = b.dataset.n === "1"; return draw(); }
+    if (b.dataset.av != null) { edit.avatar = b.dataset.av; return draw(); }
+    var act = b.dataset.act; if (!act) return;
+    if (act === "practice" || act === "again") startPractice();
+    else if (act === "stop") { prac = null; draw(); }
+    else if (act === "next") nextQ();
+    else if (act === "check") { var v = ($("#pin") || {}).value || ""; if (!v.trim()) return; prac.typed = v; answer(norm(v) === norm(prac.list[prac.i].c), 1); }
+    else if (act === "out") { await acc.signOut(); location.href = "../"; }
+    else if (act === "save") {
+      b.disabled = true; msg = "";
+      var body = { name: $("#pname").value };
+      if (edit.group != null) body.group = edit.group;
+      if (edit.notify != null) body.notify = edit.notify;
+      if (edit.avatar != null) body.avatar = edit.avatar;
+      try {
+        var r = await acc.api("/profile", { body: body });
+        acc.setUser(r.user); keep("clv-name", r.user.name); if (r.user.avatar) keep("clv-avatar", r.user.avatar);
+        edit = { group: null, notify: null, avatar: null }; toast("✓ Saved · Saqlandi");
+      } catch (er) { msg = er.message; }
+      draw();
+    }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.id === "pin") { var c = document.querySelector('[data-act="check"]'); if (c) c.click(); } });
+
+  async function fetchMore() {
+    var acc = A(); if (!acc || !acc.signedIn) return;
+    try { var j = await acc.api("/me"); days = j.days || {}; acc.setUser(j.user); } catch (e) {}
+    try { homework = (await acc.api("/homework")).items; } catch (e) { homework = []; }
+    if (!prac) draw();
+  }
+  fetch("/api/groups").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.groups) { groups = j.groups; if (!prac) draw(); } }).catch(function () {});
+  var lastUser = null;
+  addEventListener("clv-account", function (e) {
+    var id = e.detail.user && e.detail.user.id;
+    if (id !== lastUser) { lastUser = id; homework = null; days = null; fetchMore(); }
+    if (!prac && !(document.activeElement && document.activeElement.id === "pname")) draw();
+  });
+  lastUser = A() && A().user && A().user.id;
+  draw(); fetchMore();
+  if (/[?&]signin\b/.test(location.search) && A() && !A().signedIn) A().signIn();
+})();
+</script>
+</body>
+</html>

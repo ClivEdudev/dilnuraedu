@@ -153,13 +153,13 @@ function signOut(expired) {
 /* ---------------- shell ---------------- */
 const TABS = [
   ["today", "sun", "Today"], ["students", "users", "Students"], ["pay", "card", "Payments"], ["room", "door", "Room"],
-  ["lessons", "book", "Lessons"], ["groups", "grid", "Groups"], ["tools", "game", "Games"], ["more", "sliders", "More"]
+  ["lessons", "book", "Lessons"], ["groups", "grid", "Groups"], ["tools", "game", "Games"], ["telegram", "send", "Telegram"], ["more", "sliders", "More"]
 ];
 function boot() {
   try { localStorage.setItem("clv-teacher", "1"); } catch (e) {}          /* lesson pages open in presenter mode on this device */
   $("#app").innerHTML = `<header class="top"><div class="wrap">
     <div class="topin"><a class="brand" href="#today"><span class="logo"></span><span data-site="name">${esc(SITE.name)}</span><small>Teacher</small></a><span class="grow"></span><button class="btn sm line qsbtn" data-act="search" aria-label="Search">${ICON("search")}<span class="lgonly">Search</span> <kbd class="lgonly">/</kbd></button><span id="sync" class="pill info">${LOCAL ? "This device only" : "Saved"}</span></div>
-    <nav class="tabs" id="tabs">${TABS.map(([k, e, t]) => `<a class="tab" href="#${k}" data-tab="${k}">${ICON(e)}<span class="lbl"><span class="lg">${t}</span><span class="sh">${t === "Payments" ? "Pay" : t}</span></span><span class="n" data-badge="${k}" hidden></span></a>`).join("")}</nav>
+    <nav class="tabs" id="tabs">${TABS.map(([k, e, t]) => `<a class="tab" href="#${k}" data-tab="${k}">${ICON(e)}<span class="lbl"><span class="lg">${t}</span><span class="sh">${t === "Payments" ? "Pay" : t === "Telegram" ? "Bot" : t}</span></span><span class="n" data-badge="${k}" hidden></span></a>`).join("")}</nav>
   </div></header><main class="wrap"><div id="page" class="page"></div></main>`;
   if (LOCAL) setSync("local");
   render();
@@ -173,7 +173,8 @@ function render() {
   const page = $("#page");
   const fresh = render.last !== tab; render.last = tab;
   const y = window.scrollY;
-  page.innerHTML = ({ today: vToday, students: vStudents, pay: vPay, room: vRoom, lessons: vLessons, groups: vGroups, tools: vTools, more: vMore })[tab]();
+  page.innerHTML = ({ today: vToday, students: vStudents, pay: vPay, room: vRoom, lessons: vLessons, groups: vGroups, tools: vTools, telegram: vTelegram, more: vMore })[tab]();
+  if (tab === "telegram" && !TG.loaded && !TG.loading) loadTG();
   if (tab === "room") drawGrid();
   if (fresh) {
     page.classList.remove("enter"); void page.offsetWidth; page.classList.add("enter");
@@ -310,7 +311,7 @@ function vPay() {
     <div class="card stat"><b style="color:${exp - got > 0 ? "var(--bad)" : "var(--good)"}">${money(Math.max(0, exp - got))}</b><span>${esc(D.currency)} still to come</span></div>
   </section>
   <div class="card" style="padding:12px 14px"><div class="row between"><div class="chips"><button class="chip" data-pg="" aria-pressed="${!ui.pgroup}">All groups</button>${D.groups.map(g => `<button class="chip" data-pg="${g.id}" aria-pressed="${ui.pgroup === g.id}">${esc(g.name)}</button>`).join("")}</div>
-    ${list.length - nPaid ? `<button class="btn sm soft" data-act="remind">${ICON("copy")} Copy reminder text</button>` : ""}</div></div>
+    ${list.length - nPaid ? `<div class="row">${(() => { const n = list.filter(x => !(payOf(m, x.id) || {}).paid && x.tg).length; return n && !LOCAL ? `<button class="btn sm sage" data-act="tgremind">${ICON("send")} Remind in Telegram (${n})</button>` : ""; })()}<button class="btn sm soft" data-act="remind">${ICON("copy")} Copy reminder text</button></div>` : ""}</div></div>
   <div class="card"><div class="list">${list.length ? list.map(s => { const p = payOf(m, s.id) || {}; return `
     <div class="item">${av(s)}<div class="main"><b>${esc(s.name)}</b><small>${esc((group(s.gid) || {}).name || "")} · ${p.paid ? `paid ${esc(p.date ? new Date(p.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "")}` : "waiting"}</small></div>
       <input class="in" style="width:110px;min-height:36px;padding:6px 10px;text-align:right" inputmode="numeric" data-amt="${s.id}" value="${esc(p.amount != null ? p.amount : feeOf(s))}" aria-label="Amount">
@@ -517,7 +518,7 @@ addEventListener("keydown", e => {
   if (!$("#page") || typing || !$("#modal").hidden || $(".qs")) return;
   if (e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); quickSearch(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (/^[1-8]$/.test(e.key)) { location.hash = TABS[+e.key - 1][0]; return; }
+  if (/^[1-9]$/.test(e.key)) { location.hash = TABS[+e.key - 1][0]; return; }
   if (e.key === "n") { e.preventDefault(); studentForm(); }
 });
 /* quick search: students, groups, lessons and pages, from anywhere ( / or Ctrl+K ) */
@@ -634,6 +635,7 @@ document.addEventListener("click", async e => {
   }
   if (a === "paytoggle") { ui.month = mkey(today()); const s = t.dataset.s; setPaid(s, true); toast("Marked as paid"); render(); return; }
   if (a === "month") { const d = +t.dataset.d; ui.month = d ? addMonths(ui.month, d) : mkey(today()); render(); return; }
+  if (/^tg(refresh|link|cancel|unlink|report|hwdel|remind)$/.test(a || "")) { tgAction(a, t); return; }
   if (a === "remind") {
     const m = ui.month, names = unpaidList(m).filter(s => !ui.pgroup || s.gid === ui.pgroup);
     const txt = `Assalomu alaykum! 🌸 ${monthName(m)} oyi uchun to‘lov eslatmasi.\nHello! A friendly reminder about the payment for ${monthName(m)}.\n\n` + names.map(s => `• ${s.name}: ${money(feeOf(s))} ${D.currency}`).join("\n") + `\n\nRahmat! Thank you! — ${SITE.teacher}`;
@@ -704,6 +706,8 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.amt) { const m = ui.month, p = payOf(m, t.dataset.amt); D.pay[m] = D.pay[m] || {}; D.pay[m][t.dataset.amt] = Object.assign(p || { paid: false }, { amount: +t.value.replace(/\D/g, "") || 0 }); changed(); render(); return; }
   if (t.dataset.act === "todo") { const x = D.todo.find(y => y.id === t.dataset.id); if (x) { x.done = true; changed(); setTimeout(render, 300); } return; }
+  if (t.dataset.tggroup) { tgSetGroup(t.dataset.tggroup, t.value); return; }
+  if (t.dataset.tglink) { tgLinkStudent(t.dataset.tglink, t.value); return; }
   if (t.id === "imp" && t.files[0]) {
     const r = new FileReader(); r.onload = () => { try { const j = JSON.parse(r.result); if (!j.data) throw 0; D = Object.assign(EMPTY(), j.data); if (j.room) ROOMDOC = Object.assign(R.DEFAULT(), j.room); changed(); changed("room"); render(); toast("Backup loaded"); } catch (x) { toast("This file is not a backup"); } };
     r.readAsText(t.files[0]); return;
@@ -750,11 +754,138 @@ document.addEventListener("submit", async e => {
     const days = [1, 2, 3, 4, 5, 6, 0].filter(d => fd.get("d" + d)); if (days.length) ROOMDOC.days = days.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
     changed("room"); close(); render(); return;
   }
+  if (kind === "tgsend") { tgSend(f); return; }
   if (kind === "pw") {
     const r = await api("/password", { method: "POST", body: { old: v("old"), password: v("pw") } }).catch(() => ({ ok: false, j: { error: "No connection." } }));
     toast(r.ok ? "Password changed" : (r.j.error || "Could not change it")); if (r.ok) f.reset(); return;
   }
 });
+
+/* ================= TELEGRAM (@dilnuraedubot) =================
+   Students sign in on the website with Telegram; the server keeps them in netlify/lib/bot.mjs.
+   Here the teacher connects her own Telegram, sees who signed in, puts them in groups, links them to
+   the students on this dashboard (for payment reminders), and sends homework or messages. */
+const TG = { loaded: false, loading: false, status: null, students: [], homework: [], link: null, busy: false };
+async function loadTG(quiet) {
+  if (LOCAL) { TG.loaded = true; return; }
+  TG.loading = true;
+  const [st, list] = await Promise.all([api("/bot/status").catch(() => null), api("/teacher/students").catch(() => null)]);
+  TG.loading = false; TG.loaded = true;
+  if (st && st.status === 401) { signOut(true); return; }
+  TG.status = st && st.ok ? st.j : null;
+  if (list && list.ok) { TG.students = list.j.students || []; TG.homework = list.j.homework || []; }
+  if (tab === "telegram" && !quiet) render();
+  else if (tab === "telegram") render();
+}
+const tgAgo = t => { if (!t) return "never"; const m = Math.round((Date.now() - t) / 60e3); return m < 2 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
+function vTelegram() {
+  const head = `<div class="row between"><div><p class="eb">Telegram</p><h1 class="h1">Class <em>bot</em></h1></div>${TG.status && TG.status.botName ? `<a class="btn sm soft" href="https://t.me/${esc(TG.status.botName)}" target="_blank" rel="noopener">${ICON("send")} @${esc(TG.status.botName)}</a>` : ""}</div>`;
+  if (LOCAL) return head + `<div class="card empty"><span class="big">${ICON("send")}</span>Telegram works on the website only (this device has no server).</div>`;
+  if (!TG.loaded) return head + `<div class="card empty">Loading…</div>`;
+  const S = TG.status;
+  if (!S) return head + `<div class="card empty">Could not reach the server. <button class="btn sm soft" data-act="tgrefresh">Try again</button></div>`;
+  if (!S.bot) return head + `<section class="card"><h2 class="h3">One step left: the bot’s key</h2>
+    <p class="sub" style="margin:8px 0">The bot <b>@${esc(S.botName)}</b> needs its token on Netlify. Open Netlify → this site → <b>Site configuration → Environment variables</b>, add <code>TELEGRAM_BOT_TOKEN</code> with the token from @BotFather, then deploy again.</p>
+    <button class="btn sm soft" data-act="tgrefresh">${ICON("check")} I added it, check again</button></section>`;
+  const T = S.teacher, groups = D.groups;
+  const linkCard = T ? `<div class="card"><div class="row between"><div class="row"><span class="ticon" style="background:#229ED91f;color:#229ED9">${ICON("send")}</span><div><b>Connected: ${esc(T.name)}</b>${T.username ? ` <span class="muted">@${esc(T.username)}</span>` : ""}<p class="small muted">Students’ messages come to this Telegram. Write /panel to the bot for homework, quizzes and lessons on your phone.</p></div></div>
+      <div class="row"><button class="btn sm soft" data-act="tgreport">${ICON("file")} Send me today’s report</button><button class="btn sm line" data-act="tgunlink">Disconnect</button></div></div></div>`
+    : `<div class="card" style="border-color:#229ED9"><h2 class="h3">Connect your Telegram</h2><p class="sub" style="margin:6px 0 12px">Then students’ messages come to you, files you send go through your chat, and you get the bot’s teacher panel.</p>
+      ${TG.link ? `<div class="row"><a class="btn rose" href="${esc(TG.link.link)}" target="_blank" rel="noopener">${ICON("send")} Open Telegram and press START</a><span class="muted small">Waiting for Telegram…</span><button class="btn sm line" data-act="tgcancel">Cancel</button></div>`
+        : `<button class="btn rose" data-act="tglink">${ICON("send")} Connect my Telegram</button>`}</div>`;
+  const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? "selected" : ""}>${esc(t)}</option>`;
+  const taken = new Set(D.students.filter(x => x.tg).map(x => String(x.tg)));
+  const rows = TG.students.map(s => {
+    const linked = D.students.find(x => String(x.tg || "") === String(s.id));
+    return `<div class="item">${s.avatar ? `<span class="av" style="background:none;overflow:hidden"><img src="/avatars/${esc(s.avatar)}.webp" alt="" style="width:100%;height:100%;object-fit:cover"></span>` : av({ name: s.name })}
+      <div class="main"><b>${esc(s.name)}</b><small>${s.username ? "@" + esc(s.username) + " · " : ""}⭐ ${s.points}${s.today ? ` (+${s.today} today)` : ""} · ${s.lessons} lessons · seen ${tgAgo(s.lastSeen)}${s.notify ? "" : " · 🔕"}</small></div>
+      <select class="in" style="width:auto;min-height:36px;padding:6px 10px" data-tggroup="${esc(s.id)}" aria-label="Group">${opt("", "No group", !s.group)}${groups.map(g => opt(g.id, g.name, s.group === g.id)).join("")}</select>
+      <select class="in" style="width:auto;min-height:36px;padding:6px 10px;max-width:180px" data-tglink="${esc(s.id)}" aria-label="Student on this dashboard">${opt("", "Link to a student…", !linked)}${D.students.filter(x => x.active !== false && (!x.tg || String(x.tg) === String(s.id))).map(x => opt(x.id, x.name, linked && linked.id === x.id)).join("")}</select></div>`;
+  }).join("");
+  const unlinked = D.students.filter(x => x.active !== false && !x.tg).length;
+  return head + linkCard + `
+  <section class="grid g2">
+    <form class="card" data-form="tgsend"><h2 class="h3">Send homework or a message</h2>
+      <div class="fgrid" style="margin-top:12px">
+        <label class="f full">Message<textarea class="in" name="text" rows="4" placeholder="Workbook page 12, exercises 1–3. Learn the new words."></textarea></label>
+        <label class="f">Who gets it<select class="in" name="to">${opt("all", "Everyone")}${groups.map(g => opt("group:" + g.id, g.name)).join("")}</select></label>
+        <label class="f">File (up to 5 MB)<input class="in" type="file" name="file"></label>
+        <label class="row full small" style="gap:8px"><input type="checkbox" name="homework" checked> Save it as homework (students also see it on their profile page)</label>
+        <button class="btn rose full" type="submit" ${TG.busy ? "disabled" : ""}>${ICON("send")} ${TG.busy ? "Sending…" : "Send in Telegram"}</button></div></form>
+    <div class="card"><h2 class="h3">Latest homework</h2><div class="list" style="margin-top:6px">${TG.homework.length ? TG.homework.map(h => `<div class="item"><div class="main"><b>${esc((h.text || (h.file && h.file.name) || "File").slice(0, 80))}</b><small>${new Date(h.t).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${esc(h.to === "all" ? "everyone" : ((D.groups.find(g => "group:" + g.id === h.to) || {}).name || "a group"))}${h.file ? " · 📎 " + esc(h.file.name) : ""}</small></div><button class="icon" data-act="tghwdel" data-id="${esc(h.id)}" aria-label="Delete">${ICON("x")}</button></div>`).join("") : `<p class="muted small" style="padding:10px 0">Nothing sent yet.</p>`}</div></div>
+  </section>
+  <section class="card"><div class="row between"><h2 class="h3">Students on Telegram <span class="muted">(${TG.students.length})</span></h2><button class="btn sm soft" data-act="tgrefresh">${ICON("check")} Refresh</button></div>
+    <p class="small muted" style="margin:6px 0 4px">Students appear here after they press <b>Sign in</b> on the website. Choose their group, and link each one to a student on this dashboard: then “Remind in Telegram” on Payments works for them.${unlinked && TG.students.length ? ` ${unlinked} dashboard student${unlinked > 1 ? "s are" : " is"} not linked yet.` : ""}</p>
+    <div class="list">${rows || `<div class="empty"><span class="big">${ICON("users")}</span>Nobody yet. Share the website: students tap <b>Sign in</b> at the top.</div>`}</div></section>`;
+}
+async function tgAction(a, t) {
+  if (a === "tgrefresh") { TG.loaded = false; render(); return loadTG(); }
+  if (a === "tglink") {
+    const r = await api("/bot/link", { method: "POST" });
+    if (!r.ok) { toast(r.j.error || "Could not start"); return; }
+    TG.link = r.j; render(); window.open(r.j.link, "_blank", "noopener");
+    clearInterval(TG.poll); TG.poll = setInterval(async () => {
+      if (!TG.link) return clearInterval(TG.poll);
+      const s = await api("/bot/link/status?code=" + TG.link.code).catch(() => null);
+      if (!s || !s.ok) return;
+      if (s.j.state === "done") { clearInterval(TG.poll); TG.link = null; toast("Telegram connected 🎉"); if (window.AMBIENT) AMBIENT.confetti(); loadTG(); }
+      else if (s.j.state === "expired") { clearInterval(TG.poll); TG.link = null; toast("The link expired. Try again."); render(); }
+    }, 2500);
+    return;
+  }
+  if (a === "tgcancel") { clearInterval(TG.poll); TG.link = null; render(); return; }
+  if (a === "tgunlink") {
+    if (!confirmTwice(t, "Press again to disconnect")) return;
+    await api("/bot/unlink", { method: "POST" }); toast("Disconnected"); return loadTG();
+  }
+  if (a === "tgreport") { const r = await api("/teacher/report", { method: "POST" }); toast(r.ok && r.j.ok ? "Report sent to your Telegram" : (r.j.error || r.j.why || "Could not send")); return; }
+  if (a === "tghwdel") {
+    if (!confirmTwice(t, "Press again to delete")) return;
+    await api("/teacher/homework/delete", { method: "POST", body: { id: t.dataset.id } }); TG.homework = TG.homework.filter(h => h.id !== t.dataset.id); render(); toast("Deleted"); return;
+  }
+  if (a === "tgremind") {
+    const m = ui.month, list = unpaidList(m).filter(s => (!ui.pgroup || s.gid === ui.pgroup) && s.tg);
+    if (!list.length) return;
+    t.disabled = true;
+    let sent = 0;
+    for (const s of list) {
+      const text = `Assalomu alaykum, ${s.name.split(" ")[0]}! 🌸 ${monthName(m)} oyi uchun to‘lov eslatmasi: ${money(feeOf(s))} ${D.currency}.\nHello! A friendly reminder about the payment for ${monthName(m)}: ${money(feeOf(s))} ${D.currency}.\n\nRahmat! Thank you! — ${SITE.teacher}`;
+      const r = await api("/teacher/dm", { method: "POST", body: { ids: [String(s.tg)], text } }).catch(() => null);
+      if (r && r.ok) sent += r.j.sent || 0;
+    }
+    t.disabled = false; toast(`Reminder sent to ${sent} of ${list.length} in Telegram`); return;
+  }
+}
+/* a second press within 3 seconds confirms (no pop-up dialogs) */
+function confirmTwice(btn, label) {
+  if (btn.dataset.armed) return true;
+  btn.dataset.armed = "1"; const old = btn.innerHTML; btn.textContent = label;
+  setTimeout(() => { if (btn.isConnected) { btn.innerHTML = old; delete btn.dataset.armed; } }, 3000);
+  return false;
+}
+async function tgSetGroup(id, gid) {
+  const r = await api("/teacher/group", { method: "POST", body: { id, group: gid } });
+  if (r.ok) { const s = TG.students.find(x => String(x.id) === String(id)); if (s) Object.assign(s, r.j.student); toast("Group saved"); } else toast(r.j.error || "Could not save");
+}
+function tgLinkStudent(tgId, sid) {
+  D.students.forEach(x => { if (String(x.tg || "") === String(tgId)) delete x.tg; });
+  const s = D.students.find(x => x.id === sid); if (s) s.tg = String(tgId);
+  changed(); render(); toast(s ? `Linked to ${s.name}` : "Unlinked");
+}
+async function tgSend(f) {
+  const fd = new FormData(f), text = String(fd.get("text") || "").trim(), file = fd.get("file");
+  if (!text && !(file && file.size)) { toast("Write the message or choose a file"); return; }
+  if (file && file.size > 5 * 1024 * 1024) { toast("The file is too big (5 MB at most)"); return; }
+  const body = new FormData(); body.append("text", text); body.append("to", String(fd.get("to") || "all")); body.append("homework", fd.get("homework") ? "true" : "false");
+  if (file && file.size) body.append("file", file, file.name);
+  TG.busy = true; render();
+  let j = {}, ok = false;
+  try { const r = await fetch("/api/teacher/send", { method: "POST", headers: { authorization: "Bearer " + TOKEN }, body }); ok = r.ok; j = await r.json().catch(() => ({})); } catch (e) { j = { error: "No connection." }; }
+  TG.busy = false;
+  if (ok) { toast(`Sent to ${j.sent} of ${j.of} students${j.failed && j.failed.length ? ` (not delivered: ${j.failed.join(", ")})` : ""}`); if (j.sent && window.AMBIENT) AMBIENT.confetti(); }
+  else toast(j.error || "Could not send");
+  loadTG();
+}
 
 /* ================= example data (to try the page) ================= */
 function loadDemo() {
