@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#C2649A">
+<meta name="theme-color" content="#1E3530">
 <link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/icon-180.png">
 <link rel="manifest" href="/brand/site.webmanifest">
@@ -11,62 +11,94 @@
 <meta name="description" content="English lessons, games and practice for our Navigate A1 class.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
 <link rel="stylesheet" href="lessons/app.css">
 <script src="lessons/site.js"></script>
 <script src="lessons/plan.js"></script>
+<script src="lessons/icons.js"></script>
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center;padding:28px}
-.hero h1{font:600 clamp(34px,6vw,58px)/1.05 var(--display)}
-.hero h1 span{color:var(--rose)}
-.blob{aspect-ratio:1;max-width:280px;width:100%;margin-left:auto;border-radius:42% 58% 55% 45%/48% 42% 58% 52%;background:linear-gradient(135deg,var(--coral),var(--rose) 55%,var(--lav));display:grid;place-items:center;font-size:clamp(70px,12vw,120px);box-shadow:0 30px 60px -25px rgba(194,100,154,.6);animation:float 6s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
-@media (prefers-reduced-motion:reduce){.blob{animation:none}}
-@media (max-width:640px){.hero{grid-template-columns:1fr;padding:22px}.blob{display:none}}
-.les{display:flex;gap:14px;align-items:center;text-decoration:none;padding:16px}
-.les .n{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font:600 22px var(--display);color:#fff;flex:none}
-.les.locked{opacity:.65}
-.les .main{flex:1;min-width:0}
-.les b{font:600 19px/1.2 var(--display);display:block}
-.les small{display:block;color:var(--sub);font-size:14px}
-a.les:hover{transform:translateY(-2px);transition:transform .15s}
-.play{display:flex;flex-direction:column;gap:6px;text-decoration:none;padding:20px}
-.play .e{font-size:38px}
-footer{padding:30px 0 50px;text-align:center;color:var(--sub);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;align-items:center;padding:36px 0 20px}
+.hero h1{font:400 clamp(40px,6.4vw,74px)/1.02 var(--display);letter-spacing:-.03em}
+.hero .lead{font-size:clamp(17px,2vw,19px);color:var(--sub);margin-top:18px;max-width:520px}
+.hero .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.arch{position:relative;aspect-ratio:4/5;max-width:380px;width:100%;margin-left:auto;border-radius:200px 200px 26px 26px;background:var(--deep);overflow:hidden;color:#F3EDE2;display:flex;flex-direction:column;justify-content:flex-end;padding:28px}
+.arch svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.arch .q{position:relative;font:400 italic 26px/1.2 var(--display)}
+.arch .q small{display:block;font:500 13px var(--body);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--sun);margin-bottom:10px}
+.arch .uzq{position:relative;color:#C7D2CC;font-size:15px;margin-top:8px}
+@media (max-width:760px){.hero{grid-template-columns:1fr;gap:26px;padding-top:20px}.arch{aspect-ratio:auto;min-height:220px;max-width:none;border-radius:140px 140px 24px 24px}}
+.sec{padding-top:34px}
+.sec h2{font:400 clamp(28px,4vw,38px)/1.1 var(--display);letter-spacing:-.02em}
+.sec h2 em{color:var(--rose)}
+.lrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:18px;align-items:center;padding:20px 4px;border-top:1px solid var(--line);text-decoration:none;color:inherit;transition:background .15s,padding .15s}
+.lrow:last-child{border-bottom:1px solid var(--line)}
+a.lrow:hover{background:var(--card);padding-left:12px;padding-right:12px;border-radius:16px}
+.lrow .n{font:300 46px/1 var(--display);color:var(--rose);font-variant-numeric:lining-nums}
+.lrow.locked .n{color:var(--line)}
+.lrow .u{font:600 12px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
+.lrow b{display:block;font:500 22px/1.2 var(--display);margin:3px 0 4px}
+.lrow small{display:block;color:var(--sub);font-size:14px}
+.lrow .go{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
+.lrow.locked .go{background:var(--bg2);color:var(--sub)}
+@media (max-width:560px){.lrow{grid-template-columns:44px minmax(0,1fr) auto;gap:12px}.lrow .n{font-size:34px}.lrow b{font-size:19px}.lrow small{display:none}.lrow .go{width:36px;height:36px}}
+.play{display:flex;flex-direction:column;gap:8px;text-decoration:none;padding:24px;transition:transform .15s,border-color .15s}
+.play:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--rose) 40%,var(--line))}
+.play b{font:500 22px var(--display)}
+.play .more{margin-top:auto;padding-top:8px;font-weight:600;font-size:14px;color:var(--rose);display:flex;align-items:center;gap:6px}
+.play .more svg.i{width:16px;height:16px}
+footer{padding:50px 0 50px;color:var(--sub);font-size:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="./"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><a class="btn sm line" href="teacher/">👩‍🏫 Teacher sign in</a></div></div></header>
-<main class="wrap"><div class="page">
-  <section class="card tint hero">
-    <div><p class="eb">English · Navigate A1 Beginner</p><h1 style="margin-top:8px">Learn English, <span>step by step</span> 🌷</h1>
-      <p class="sub" style="margin-top:10px;font-size:18px">Our lessons, games and practice in one place. Open today’s lesson on your phone and follow the class.</p>
-      <p class="uz" style="margin-top:6px">Darslar, o‘yinlar va mashqlar bir joyda.</p>
-      <div class="row" style="margin-top:16px"><a class="btn rose lg" href="#lessons">📚 My lessons</a><a class="btn soft lg" href="play/">🎮 Join a game</a></div></div>
-    <div class="blob" aria-hidden="true">📖</div>
+<header class="top"><div class="wrap"><div class="topin"><a class="brand" href="./"><span class="logo"></span><span data-site="name"></span></a><span class="grow"></span><a class="btn sm line" href="teacher/" id="tlink">Teacher</a></div></div></header>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eb">English · Navigate A1 Beginner</p>
+      <h1 style="margin-top:14px">Learn English, <em>one step</em> at a time.</h1>
+      <p class="lead">Our lessons, games and practice in one place. Open today’s lesson on your phone and follow the class.</p>
+      <p class="uz" style="margin-top:8px">Darslar, o‘yinlar va mashqlar bir joyda.</p>
+      <div class="cta"><a class="btn rose lg" href="#lessons" id="cta1"></a><a class="btn line lg" href="play/" id="cta2"></a></div></div>
+    <div class="arch">
+      <svg class="bg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="200" cy="170" r="150" fill="none" stroke="#E2B460" stroke-opacity=".35"/><circle cx="200" cy="170" r="104" fill="none" stroke="#F3EDE2" stroke-opacity=".14"/><circle cx="200" cy="170" r="58" fill="#B65A43" fill-opacity=".9"/><path d="M174 170a26 26 0 0 1 52 0" fill="none" stroke="#F3EDE2" stroke-width="3"/><path d="M300 70l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#E2B460"/><path d="M90 300l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#E2B460" fill-opacity=".7"/></svg>
+      <p class="q"><small>Phrase of the day</small><span id="wotd">“Practice makes progress.”</span></p>
+      <p class="uzq" id="wotduz">Mashq — taraqqiyot kaliti.</p>
+    </div>
   </section>
-  <section id="lessons"><div class="row between"><div><p class="eb">Lessons · Darslar</p><h2 class="h1" style="font-size:30px">My lessons</h2></div></div>
-    <p class="sub" style="margin:4px 0 12px">Each lesson is two units of the book. A lesson opens when the teacher starts it in class.</p>
-    <div class="grid g2" id="les"></div></section>
-  <section><p class="eb">Games · O‘yinlar</p><h2 class="h1" style="font-size:30px;margin-bottom:12px">Play and practise</h2>
-    <div class="grid g3">
-      <a class="card play" href="play/"><span class="e">🏆</span><b class="h2">Class game</b><span class="sub">Type the code from the board and play with the class.</span><span class="uz">Doskadagi kodni yozing.</span></a>
-      <a class="card play" href="games/"><span class="e">🧩</span><b class="h2">Word games</b><span class="sub">Memory cards, scramble, hangman, odd one out.</span><span class="uz">So‘z o‘yinlari.</span></a>
-      <a class="card play" href="play/"><span class="e">⚡</span><b class="h2">Quick quiz</b><span class="sub">Play alone: 10 questions from our lessons.</span><span class="uz">Yolg‘iz o‘ynang.</span></a>
-    </div></section>
-</div></main>
-<footer><span data-site="name"></span> · English with Navigate A1</footer>
+
+  <section class="sec" id="lessons">
+    <div class="phead"><div><p class="eb">Lessons · Darslar</p><h2 style="margin-top:8px">Six lessons, <em>twelve units</em></h2></div>
+      <p class="sub" style="max-width:380px">Each lesson is two units of the book. It opens when the teacher starts it in class.</p></div>
+    <div id="les" style="margin-top:14px"></div>
+  </section>
+
+  <section class="sec">
+    <div class="phead"><div><p class="eb">Games · O‘yinlar</p><h2 style="margin-top:8px">Play and <em>practise</em></h2></div></div>
+    <div class="grid g3" style="margin-top:16px" id="games"></div>
+  </section>
+  <footer><span><span data-site="name"></span> · English with Navigate A1</span><a href="room/" class="muted">Room plan</a></footer>
+</main>
 <script>
 (function () {
-  var P = window.PLAN, C = ["#C2649A", "#4F8A78", "#7A4F9E", "#E07A5F", "#3D7EA6", "#B5838D"];
+  var P = window.PLAN, I = window.ICON;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  document.getElementById("cta1").innerHTML = I("book") + " My lessons";
+  document.getElementById("cta2").innerHTML = I("game") + " Join a game";
+  document.getElementById("tlink").innerHTML = I("lock") + " Teacher";
   function draw() {
-    document.getElementById("les").innerHTML = P.all.map(function (l, i) {
+    document.getElementById("les").innerHTML = P.all.map(function (l) {
       var open = l.ready && (P.isOpenLesson(l.n) || P.isTeacher());
-      var inner = '<span class="n" style="background:' + C[i % C.length] + '">' + l.n + '</span><div class="main"><small>Lesson ' + l.n + ' · ' + esc(l.units) + '</small><b>' + esc(l.title) + '</b><small>' + esc(l.focus) + '</small></div>' + (open ? '<span class="pill ok">Open →</span>' : '<span class="pill info">🔒 Soon</span>');
-      return open ? '<a class="card les" href="' + l.folder + '">' + inner + '</a>' : '<div class="card les locked">' + inner + '</div>';
+      var inner = '<span class="n">0' + l.n + '</span><div><span class="u">Lesson ' + l.n + ' · ' + esc(l.units) + '</span><b>' + esc(l.title) + '</b><small>' + esc(l.focus) + '</small></div><span class="go" aria-label="' + (open ? "Open" : "Locked") + '">' + I(open ? "arrow" : "lock") + '</span>';
+      return open ? '<a class="lrow" href="' + l.folder + '">' + inner + '</a>' : '<div class="lrow locked">' + inner + '</div>';
     }).join("");
   }
+  var G = [["trophy", "var(--rose2)", "var(--rose)", "Class game", "Type the code from the board and play with the whole class.", "Doskadagi kodni yozing.", "play/", "Join"],
+           ["letters", "var(--sage2)", "var(--sage)", "Word games", "Memory cards, scramble, guess the word and odd one out.", "So‘z o‘yinlari.", "games/", "Play"],
+           ["sparkle", "var(--sun2)", "var(--sun)", "Quick quiz", "Play alone: ten questions from our lessons, any time.", "Yolg‘iz o‘ynang, istalgan vaqtda.", "play/", "Start"]];
+  document.getElementById("games").innerHTML = G.map(function (g) { return '<a class="card play" href="' + g[6] + '"><span class="ticon" style="background:' + g[1] + ';color:' + g[2] + '">' + I(g[0]) + '</span><b>' + g[3] + '</b><span class="sub">' + g[4] + '</span><span class="uz">' + g[5] + '</span><span class="more">' + g[7] + I("arrow") + '</span></a>'; }).join("");
+  /* a word from the lessons, a different one each day */
+  var W = [["Practice makes progress.", "Mashq — taraqqiyot kaliti."], ["I always drink green tea.", "Men doim ko‘k choy ichaman."], ["Where are you from?", "Qayerdansiz?"], ["Could you help me, please?", "Menga yordam bera olasizmi?"], ["Turn left at the bank.", "Bank oldida chapga buriling."], ["She never gets up late.", "U hech qachon kech turmaydi."], ["What do you do?", "Kasbingiz nima?"]];
+  var w = W[Math.floor(Date.now() / 864e5) % W.length];
+  document.getElementById("wotd").textContent = "“" + w[0] + "”"; document.getElementById("wotduz").textContent = w[1];
   draw();
   addEventListener("clv-open", draw);
 })();

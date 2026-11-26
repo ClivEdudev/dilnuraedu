@@ -4,7 +4,7 @@
 (() => {
 "use strict";
 const SITE = window.SITE || { name: "Class", teacher: "Teacher", partner: "Partner" };
-const P = window.PLAN, R = window.ROOM;
+const P = window.PLAN, R = window.ROOM, ICON = window.ICON;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -21,7 +21,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const COLORS = ["#C2649A", "#4F8A78", "#7A4F9E", "#E07A5F", "#3D7EA6", "#B5838D", "#6D9F71", "#D4A24C"];
+const COLORS = ["#B65A43", "#3F6F5F", "#5C5A8A", "#C9963A", "#2F6E8C", "#8C5A6E", "#6E8B3D", "#A0522D"];
 const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase() || "?";
 const colorOf = s => COLORS[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 
@@ -77,7 +77,7 @@ async function flush() {
 const strip = d => { const x = Object.assign({}, d); delete x.v; delete x.t; return x; };
 function setSync(s) {
   const el = $("#sync"); if (!el) return;
-  el.textContent = { ok: "✓ Saved", saving: "Saving…", off: "⚠ Offline: will save later", local: "This device only" }[s];
+  el.textContent = { ok: "Saved", saving: "Saving…", off: "Offline · saves later", local: "This device only" }[s];
   el.className = "pill " + ({ ok: "ok", saving: "wait", off: "no", local: "info" }[s]);
 }
 addEventListener("online", () => { if (dirty.data || dirty.room) flush(); });
@@ -108,17 +108,21 @@ async function start() {
 function gate(mode) {
   const T = {
     login: ["Welcome back!", "Sign in to your teacher page.", "Your password", "Sign in"],
-    setup: ["Hello, " + SITE.teacher + "! 🌸", "Choose a password for your teacher page. You will use it on every phone and computer.", "New password (6+ letters)", "Save and start"],
+    setup: ["Welcome, " + SITE.teacher, "Choose a password for your teacher page. You will use it on every phone and computer.", "New password (6+ letters)", "Save and start"],
     local: ["Teacher page", "The server is not connected here, so your data stays on this device only.", "", "Open on this device"]
   }[mode];
-  $("#app").innerHTML = `<div class="gate"><form class="card" id="gateF">
-    <span class="logo"></span>
-    <div><p class="eb">${esc(SITE.name)}</p><h1 class="h1" style="margin-top:6px">${esc(T[0])}</h1><p class="sub" style="margin-top:8px">${esc(T[1])}</p></div>
-    ${mode === "local" ? "" : `<label class="f" style="text-align:left">${esc(T[2])}<input class="in" type="password" id="pw" autocomplete="${mode === "setup" ? "new-password" : "current-password"}" required minlength="6"></label>`}
-    ${mode === "setup" ? `<label class="f" style="text-align:left">Type it again<input class="in" type="password" id="pw2" autocomplete="new-password" required minlength="6"></label>` : ""}
+  $("#app").innerHTML = `<div class="gate">
+    <div class="art"><a class="brand" href="../" style="color:inherit"><span class="logo"></span><span>${esc(SITE.name)}</span></a>
+      <div class="bigq"><h2>Every lesson, every student, <em>in one calm place.</em></h2><p style="margin-top:14px">Classes, payments and the room plan for ${esc(P.course)}.</p></div>
+      <p class="small" style="opacity:.8">${esc(SITE.name)} · Teacher</p>
+      <svg class="deco" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="#E2B460" stroke-opacity=".35"/><circle cx="100" cy="100" r="64" fill="none" stroke="#F3EDE2" stroke-opacity=".18"/><path d="M58 150V96a42 42 0 0 1 84 0v54" fill="none" stroke="#F3EDE2" stroke-opacity=".5" stroke-width="3"/><path d="M100 150v-36" stroke="#B65A43" stroke-width="5" stroke-linecap="round"/><path d="M150 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#E2B460"/></svg></div>
+    <div class="side"><form id="gateF">
+    <div><p class="eb">${mode === "local" ? "This device" : mode === "setup" ? "First visit" : "Teacher sign in"}</p><h1 class="h1" style="margin-top:8px">${esc(T[0])}</h1><p class="sub" style="margin-top:8px">${esc(T[1])}</p></div>
+    ${mode === "local" ? "" : `<label class="f">${esc(T[2])}<input class="in" type="password" id="pw" autocomplete="${mode === "setup" ? "new-password" : "current-password"}" required minlength="6"></label>`}
+    ${mode === "setup" ? `<label class="f">Type it again<input class="in" type="password" id="pw2" autocomplete="new-password" required minlength="6"></label>` : ""}
     <p class="err" id="gerr" hidden></p>
-    <button class="btn rose lg" type="submit">${esc(T[3])}</button>
-    <a href="../" class="small muted">← Back to the student page</a></form></div>`;
+    <button class="btn rose lg" type="submit">${esc(T[3])} ${ICON("arrow")}</button>
+    <a href="../" class="small muted">← Back to the student page</a></form></div></div>`;
   $("#gateF").addEventListener("submit", async e => {
     e.preventDefault();
     const err = m => { const x = $("#gerr"); x.textContent = m; x.hidden = !m; };
@@ -143,14 +147,14 @@ function signOut(expired) {
 
 /* ---------------- shell ---------------- */
 const TABS = [
-  ["today", "🌷", "Today"], ["students", "👩‍🎓", "Students"], ["pay", "💳", "Payments"], ["room", "🗓️", "Room"],
-  ["lessons", "📚", "Lessons"], ["groups", "👥", "Groups"], ["tools", "🎲", "Games"], ["more", "⚙️", "More"]
+  ["today", "sun", "Today"], ["students", "users", "Students"], ["pay", "card", "Payments"], ["room", "door", "Room"],
+  ["lessons", "book", "Lessons"], ["groups", "grid", "Groups"], ["tools", "game", "Games"], ["more", "sliders", "More"]
 ];
 function boot() {
   try { localStorage.setItem("clv-teacher", "1"); } catch (e) {}          /* lesson pages open in presenter mode on this device */
   $("#app").innerHTML = `<header class="top"><div class="wrap">
-    <div class="topin"><a class="brand" href="#today"><span class="logo"></span><span data-site="name">${esc(SITE.name)}</span><small>Teacher</small></a><span class="grow"></span><span id="sync" class="pill info">${LOCAL ? "This device only" : "✓ Saved"}</span></div>
-    <nav class="tabs" id="tabs">${TABS.map(([k, e, t]) => `<a class="tab" href="#${k}" data-tab="${k}"><span class="e">${e}</span><span>${t}</span><span class="n" data-badge="${k}" hidden></span></a>`).join("")}</nav>
+    <div class="topin"><a class="brand" href="#today"><span class="logo"></span><span data-site="name">${esc(SITE.name)}</span><small>Teacher</small></a><span class="grow"></span><span id="sync" class="pill info">${LOCAL ? "This device only" : "Saved"}</span></div>
+    <nav class="tabs" id="tabs">${TABS.map(([k, e, t]) => `<a class="tab" href="#${k}" data-tab="${k}">${ICON(e)}<span class="lbl"><span class="lg">${t}</span><span class="sh">${t === "Payments" ? "Pay" : t}</span></span><span class="n" data-badge="${k}" hidden></span></a>`).join("")}</nav>
   </div></header><main class="wrap"><div id="page" class="page"></div></main>`;
   if (LOCAL) setSync("local");
   render();
@@ -198,7 +202,7 @@ function birthdaysSoon(days = 7) {
   return out.sort((a, b) => a.diff - b.diff);
 }
 const av = s => `<span class="av" style="background:${colorOf(s.name)}">${esc(initials(s.name))}</span>`;
-const gchip = g => g ? `<span class="pill" style="background:${g.color || "#C2649A"}22;color:${g.color || "#C2649A"}">${esc(g.name)}</span>` : `<span class="pill info">No group</span>`;
+const gchip = g => g ? `<span class="pill" style="background:${g.color || "#B65A43"}22;color:${g.color || "#B65A43"}">${esc(g.name)}</span>` : `<span class="pill info">No group</span>`;
 
 /* ================= TODAY ================= */
 function vToday() {
@@ -211,32 +215,33 @@ function vToday() {
   const collected = act.reduce((s, x) => s + ((payOf(m, x.id) || {}).paid ? +((payOf(m, x.id) || {}).amount || feeOf(x)) : 0), 0);
   const first = !D.groups.length && !D.students.length;
   return `
-  <section class="card tint" style="padding:24px">
+  <section class="card tint hello">
+    <svg class="hdeco" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="#E2B460" stroke-opacity=".35"/><circle cx="100" cy="100" r="64" fill="none" stroke="#F3EDE2" stroke-opacity=".15"/><path d="M150 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#E2B460"/></svg>
     <p class="eb">${esc(t.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</p>
-    <h1 class="h1" style="margin-top:6px">${hello}, ${esc(SITE.teacher)} ${h < 12 ? "☀️" : h < 17 ? "🌸" : "🌙"}</h1>
-    <p class="sub" style="margin-top:6px">${cls.length ? `You have <b>${cls.length}</b> ${cls.length === 1 ? "class" : "classes"} today.` : "No classes in the room plan for today."} ${unpaid.length ? `${unpaid.length} ${unpaid.length === 1 ? "student has" : "students have"} not paid for ${esc(monthName(m).split(" ")[0])} yet.` : act.length ? "Everyone has paid this month. 🎉" : ""}</p>
+    <h1 class="h1" style="margin-top:10px">${hello}, <em>${esc(SITE.teacher)}</em></h1>
+    <p class="sub" style="margin-top:10px;max-width:620px">${cls.length ? `You have <b>${cls.length}</b> ${cls.length === 1 ? "class" : "classes"} today.` : "No classes in the room plan for today."} ${unpaid.length ? `${unpaid.length} ${unpaid.length === 1 ? "student has" : "students have"} not paid for ${esc(monthName(m).split(" ")[0])} yet.` : act.length ? "Everyone has paid this month. 🎉" : ""}</p>
   </section>
   ${first ? `<section class="card"><h2 class="h2">Let’s set up your classes</h2><p class="sub" style="margin:6px 0 14px">1. Add your groups (how many classes a week). 2. Add students. 3. Open the Room tab and press “Plan the week automatically”.</p>
-    <div class="row"><a class="btn rose" href="#groups">➕ Add a group</a><button class="btn soft" data-act="demo">Try it with example students</button></div></section>` : ""}
+    <div class="row"><a class="btn rose" href="#groups">${ICON("plus")} Add a group</a><button class="btn soft" data-act="demo">Try it with example students</button></div></section>` : ""}
   <section class="grid g4">
-    <a class="card stat" href="#students" style="text-decoration:none"><span class="ic" style="background:var(--lav2)">👩‍🎓</span><b>${act.length}</b><span>students · ${D.groups.length} groups</span></a>
-    <a class="card stat" href="#pay" style="text-decoration:none"><span class="ic" style="background:var(--good2)">💳</span><b>${paid}/${act.length}</b><span>paid in ${esc(monthName(m).split(" ")[0])}</span></a>
-    <a class="card stat" href="#pay" style="text-decoration:none"><span class="ic" style="background:var(--sun2)">💰</span><b>${money(collected)}</b><span>${esc(D.currency)} collected</span></a>
-    <a class="card stat" href="#room" style="text-decoration:none"><span class="ic" style="background:${clash ? "var(--bad2)" : "var(--coral2)"}">🚪</span><b>${clash ? "⚠ " + clash : "OK"}</b><span>${clash ? "room clashes this week" : "room plan this week"}</span></a>
+    <a class="card stat" href="#students" style="text-decoration:none"><span class="ic" style="background:var(--lav2);color:var(--lav)">${ICON("users")}</span><b>${act.length}</b><span>students · ${D.groups.length} groups</span></a>
+    <a class="card stat" href="#pay" style="text-decoration:none"><span class="ic" style="background:var(--good2);color:var(--good)">${ICON("card")}</span><b>${paid}/${act.length}</b><span>paid in ${esc(monthName(m).split(" ")[0])}</span></a>
+    <a class="card stat" href="#pay" style="text-decoration:none"><span class="ic" style="background:var(--sun2);color:var(--sun)">${ICON("coins")}</span><b>${money(collected)}</b><span>${esc(D.currency)} collected</span></a>
+    <a class="card stat" href="#room" style="text-decoration:none"><span class="ic" style="background:${clash ? "var(--bad2)" : "var(--rose2)"};color:${clash ? "var(--bad)" : "var(--rose)"}">${ICON("door")}</span><b>${clash ? clash : "All clear"}</b><span>${clash ? "room clashes this week" : "room plan this week"}</span></a>
   </section>
   <section class="grid g2">
     <div class="card"><div class="row between"><h2 class="h2">Today’s classes</h2><a class="btn sm soft" href="#room">Room plan</a></div>
       <div class="list" style="margin-top:8px">${cls.length ? cls.map(s => { const g = group(s.gid), nl = nextLesson(g); return `
-        <div class="item" style="align-items:flex-start"><span class="av" style="background:${g.color || "#C2649A"};border-radius:14px;width:58px;font-size:14px">${R.hm(s.from)}</span>
+        <div class="item" style="align-items:flex-start"><span class="av" style="background:${g.color || "#B65A43"};border-radius:14px;width:58px;font-size:14px">${R.hm(s.from)}</span>
           <div class="main"><b>${esc(g.name)}</b><small>${R.hm(s.from)}–${R.hm(s.to)} · ${studentsOf(g.id).length} students${nl ? ` · next: Lesson ${nl.n} (${esc(nl.units)})` : ""}</small>
-          <div class="row" style="margin-top:8px"><button class="btn sm sage" data-act="att" data-g="${g.id}">✓ Attendance</button>${nl ? `<a class="btn sm rose" href="../${nl.folder}" target="_blank" rel="noopener">▶ Lesson ${nl.n}</a>` : ""}<button class="btn sm soft" data-act="pick" data-g="${g.id}">🎲 Pick a student</button></div></div></div>`; }).join("")
-        : `<div class="empty"><span class="big">☕</span>Nothing in the room today.<br><a href="#room">Plan the week →</a></div>`}</div></div>
+          <div class="row" style="margin-top:8px"><button class="btn sm sage" data-act="att" data-g="${g.id}">${ICON("check")} Attendance</button>${nl ? `<a class="btn sm rose" href="../${nl.folder}" target="_blank" rel="noopener">▶ Lesson ${nl.n}</a>` : ""}<button class="btn sm soft" data-act="pick" data-g="${g.id}">🎲 Pick a student</button></div></div></div>`; }).join("")
+        : `<div class="empty"><span class="big">${ICON("cup")}</span>Nothing in the room today.<br><a href="#room">Plan the week →</a></div>`}</div></div>
     <div class="card"><h2 class="h2">Reminders</h2><div class="list" style="margin-top:8px">
       ${unpaid.slice(0, 5).map(s => `<button class="item" data-act="paytoggle" data-s="${s.id}">${av(s)}<div class="main"><b>${esc(s.name)}</b><small>${esc((group(s.gid) || {}).name || "")} · ${money(feeOf(s))} ${esc(D.currency)}</small></div><span class="pill no">Not paid</span></button>`).join("")}
       ${unpaid.length > 5 ? `<a class="item" href="#pay" style="text-decoration:none"><div class="main"><b>+ ${unpaid.length - 5} more not paid</b></div>→</a>` : ""}
-      ${bdays.map(({ s, diff }) => `<div class="item">${av(s)}<div class="main"><b>🎂 ${esc(s.name)}</b><small>${diff === 0 ? "Birthday today!" : diff === 1 ? "Birthday tomorrow" : `Birthday in ${diff} days`}</small></div></div>`).join("")}
+      ${bdays.map(({ s, diff }) => `<div class="item">${av(s)}<div class="main"><b>${esc(s.name)}</b><small>${diff === 0 ? "Birthday today!" : diff === 1 ? "Birthday tomorrow" : `Birthday in ${diff} days`}</small></div></div>`).join("")}
       ${todo.slice(0, 4).map(x => `<label class="item"><input type="checkbox" data-act="todo" data-id="${x.id}"><div class="main"><b style="white-space:normal">${esc(x.text)}</b></div></label>`).join("")}
-      ${!unpaid.length && !bdays.length && !todo.length ? `<div class="empty"><span class="big">🌿</span>All calm. Nothing to remember.</div>` : ""}
+      ${!unpaid.length && !bdays.length && !todo.length ? `<div class="empty"><span class="big">${ICON("leaf")}</span>All calm. Nothing to remember.</div>` : ""}
     </div>
     <form class="row" data-form="todo" style="margin-top:10px;flex-wrap:nowrap"><input class="in" name="t" placeholder="Add a to-do… (e.g. print homework)"><button class="btn sm rose" type="submit">Add</button></form></div>
   </section>`;
@@ -248,19 +253,19 @@ function vStudents() {
   let list = D.students.filter(s => (!ui.sgroup || s.gid === ui.sgroup || (ui.sgroup === "old" && s.active === false)) && (ui.sgroup === "old" || s.active !== false));
   if (q) list = list.filter(s => (s.name + " " + (s.phone || "") + " " + (s.notes || "")).toLowerCase().includes(q));
   list.sort((a, b) => a.name.localeCompare(b.name));
-  return `<div class="row between"><div><p class="eb">Students</p><h1 class="h1">My students</h1></div><button class="btn rose" data-act="student">➕ Add student</button></div>
-  <div class="card" style="padding:12px 14px"><div class="row"><input class="in" style="flex:1;min-width:180px" placeholder="🔍 Search by name or phone" id="sq" value="${esc(ui.q)}">
+  return `<div class="row between"><div><p class="eb">Students</p><h1 class="h1">My <em>students</em></h1></div><button class="btn rose" data-act="student">${ICON("plus")} Add student</button></div>
+  <div class="card" style="padding:12px 14px"><div class="row"><input class="in" style="flex:1;min-width:180px" placeholder="Search by name or phone" id="sq" value="${esc(ui.q)}">
     <div class="chips"><button class="chip" data-sg="" aria-pressed="${!ui.sgroup}">All (${active().length})</button>${D.groups.map(g => `<button class="chip" data-sg="${g.id}" aria-pressed="${ui.sgroup === g.id}">${esc(g.name)} (${studentsOf(g.id).length})</button>`).join("")}${D.students.some(s => s.active === false) ? `<button class="chip" data-sg="old" aria-pressed="${ui.sgroup === "old"}">Left</button>` : ""}</div></div></div>
   <div class="card"><div class="list">${list.length ? list.map(s => { const p = payOf(m, s.id), r = attRate(s.id); return `
     <button class="item" data-act="student" data-s="${s.id}">${av(s)}<div class="main"><b>${esc(s.name)}</b><small>${esc((group(s.gid) || {}).name || "No group")}${s.phone ? " · " + esc(s.phone) : ""}${r != null ? ` · attendance ${r}%` : ""}</small></div>
       ${s.active === false ? `<span class="pill info">Left</span>` : p && p.paid ? `<span class="pill ok">Paid</span>` : `<span class="pill no">Not paid</span>`}</button>`; }).join("")
-    : `<div class="empty"><span class="big">🌱</span>${D.students.length ? "Nobody here." : "No students yet. Add your first student!"}</div>`}</div></div>`;
+    : `<div class="empty"><span class="big">${ICON("seed")}</span>${D.students.length ? "Nobody here." : "No students yet. Add your first student!"}</div>`}</div></div>`;
 }
 function studentForm(id) {
   const s = D.students.find(x => x.id === id) || { name: "", gid: ui.sgroup && ui.sgroup !== "old" ? ui.sgroup : (D.groups[0] || {}).id || "", start: dkey(today()) };
   const hist = id ? Object.keys(D.pay).sort().reverse().slice(0, 6).map(m => { const p = payOf(m, id); return `<span class="pill ${p && p.paid ? "ok" : "no"}">${esc(monthName(m).split(" ")[0].slice(0, 3))} ${p && p.paid ? "✓" : "✗"}</span>`; }).join(" ") : "";
   modal(`<form class="sheet" data-form="student" data-id="${esc(id || "")}">
-    <div class="row between"><h2 class="h2">${id ? "Edit student" : "New student"}</h2><button type="button" class="icon" data-close aria-label="Close">✕</button></div>
+    <div class="row between"><h2 class="h2">${id ? "Edit student" : "New student"}</h2><button type="button" class="icon" data-close aria-label="Close">${ICON("x")}</button></div>
     <div class="fgrid">
       <label class="f full">Name<input class="in" name="name" required value="${esc(s.name)}" placeholder="First name and surname"></label>
       <label class="f">Group<select class="in" name="gid"><option value="">No group</option>${D.groups.map(g => `<option value="${g.id}" ${g.id === s.gid ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label>
@@ -285,19 +290,19 @@ function vPay() {
   const got = list.reduce((s, x) => { const p = payOf(m, x.id); return s + (p && p.paid ? +(p.amount || feeOf(x)) : 0); }, 0);
   const nPaid = list.filter(x => (payOf(m, x.id) || {}).paid).length;
   return `<div class="row between"><div><p class="eb">Payments</p><h1 class="h1">${esc(monthName(m))}</h1></div>
-    <div class="row"><button class="icon" data-act="month" data-d="-1" aria-label="Previous month">‹</button><button class="btn sm soft" data-act="month" data-d="0">This month</button><button class="icon" data-act="month" data-d="1" aria-label="Next month">›</button></div></div>
+    <div class="row"><button class="icon" data-act="month" data-d="-1" aria-label="Previous month">${ICON("left")}</button><button class="btn sm soft" data-act="month" data-d="0">This month</button><button class="icon" data-act="month" data-d="1" aria-label="Next month">${ICON("right")}</button></div></div>
   <section class="grid g3">
     <div class="card stat"><b>${nPaid}/${list.length}</b><span>students paid</span></div>
     <div class="card stat"><b style="color:var(--good)">${money(got)}</b><span>${esc(D.currency)} collected</span></div>
     <div class="card stat"><b style="color:${exp - got > 0 ? "var(--bad)" : "var(--good)"}">${money(Math.max(0, exp - got))}</b><span>${esc(D.currency)} still to come</span></div>
   </section>
   <div class="card" style="padding:12px 14px"><div class="row between"><div class="chips"><button class="chip" data-pg="" aria-pressed="${!ui.pgroup}">All groups</button>${D.groups.map(g => `<button class="chip" data-pg="${g.id}" aria-pressed="${ui.pgroup === g.id}">${esc(g.name)}</button>`).join("")}</div>
-    ${list.length - nPaid ? `<button class="btn sm soft" data-act="remind">📋 Copy reminder text</button>` : ""}</div></div>
+    ${list.length - nPaid ? `<button class="btn sm soft" data-act="remind">${ICON("copy")} Copy reminder text</button>` : ""}</div></div>
   <div class="card"><div class="list">${list.length ? list.map(s => { const p = payOf(m, s.id) || {}; return `
     <div class="item">${av(s)}<div class="main"><b>${esc(s.name)}</b><small>${esc((group(s.gid) || {}).name || "")} · ${p.paid ? `paid ${esc(p.date ? new Date(p.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "")}` : "waiting"}</small></div>
       <input class="in" style="width:110px;min-height:36px;padding:6px 10px;text-align:right" inputmode="numeric" data-amt="${s.id}" value="${esc(p.amount != null ? p.amount : feeOf(s))}" aria-label="Amount">
       <div class="seg"><button data-pay="${s.id}" data-v="0" aria-pressed="${!p.paid}" class="a">Not paid</button><button data-pay="${s.id}" data-v="1" aria-pressed="${!!p.paid}" class="p">Paid ✓</button></div></div>`; }).join("")
-    : `<div class="empty"><span class="big">💳</span>No students for this month.</div>`}</div></div>
+    : `<div class="empty"><span class="big">${ICON("card")}</span>No students for this month.</div>`}</div></div>
   <p class="small muted">Set each group’s monthly price in Groups, or a student’s own price on the student. The amount box lets you write a different sum for one month (a discount, a half month).</p>`;
 }
 function setPaid(sid, paid, amount) {
@@ -310,22 +315,22 @@ function setPaid(sid, paid, amount) {
 
 /* ================= GROUPS ================= */
 function vGroups() {
-  return `<div class="row between"><div><p class="eb">Groups</p><h1 class="h1">My groups</h1></div><button class="btn rose" data-act="group">➕ Add group</button></div>
+  return `<div class="row between"><div><p class="eb">Groups</p><h1 class="h1">My <em>groups</em></h1></div><button class="btn rose" data-act="group">${ICON("plus")} Add group</button></div>
   <p class="sub">Each group says how many classes a week it needs and when it likes to come. The room planner uses this.</p>
   <section class="grid g3">${D.groups.map(g => { const nl = nextLesson(g), done = Object.keys(D.taught[g.id] || {}).length; return `
     <button class="card lcard" data-act="group" data-g="${g.id}" style="text-align:left"><span class="bar" style="background:${g.color}"></span>
       <div class="row between"><h2 class="h2">${esc(g.name)}</h2><span class="pill info">${studentsOf(g.id).length} students</span></div>
       <p class="tag">${g.perWeek || 0} × a week · ${R.hm(+g.len || 1.5).replace(/^0/, "")} h · about ${R.hm(+g.pref || 14)}${g.days && g.days.length ? " · " + g.days.map(d => R.DAYS[d]).join(", ") : ""}</p>
-      <p class="tag">💰 ${money(g.fee || D.fee || 0)} ${esc(D.currency)} a month</p>
+      <p class="tag">${money(g.fee || D.fee || 0)} ${esc(D.currency)} a month</p>
       <div style="height:8px;border-radius:9px;background:var(--bg2);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(done / P.all.length * 100)}%;background:${g.color}"></i></div>
-      <p class="tag">${done}/${P.all.length} lessons taught${nl ? ` · next: Lesson ${nl.n}, ${esc(nl.units)}` : " · course finished 🎓"}</p></button>`; }).join("")}
-    ${D.groups.length ? "" : `<div class="card empty" style="grid-column:1/-1"><span class="big">👥</span>No groups yet.</div>`}</section>
+      <p class="tag">${done}/${P.all.length} lessons taught${nl ? ` · next: Lesson ${nl.n}, ${esc(nl.units)}` : " · course finished"}</p></button>`; }).join("")}
+    ${D.groups.length ? "" : `<div class="card empty" style="grid-column:1/-1"><span class="big">${ICON("grid")}</span>No groups yet.</div>`}</section>
   <div class="card"><h2 class="h3">Default price</h2><div class="row" style="margin-top:8px"><input class="in" style="max-width:180px" inputmode="numeric" id="dfee" value="${esc(D.fee || "")}" placeholder="e.g. 300000"><input class="in" style="max-width:120px" id="dcur" value="${esc(D.currency)}"><button class="btn sm soft" data-act="dfee">Save</button></div></div>`;
 }
 function groupForm(id) {
   const g = group(id) || { name: "", perWeek: 3, len: 1.5, pref: 10, days: [], fee: "", color: COLORS[D.groups.length % COLORS.length] };
   modal(`<form class="sheet" data-form="group" data-id="${esc(id || "")}">
-    <div class="row between"><h2 class="h2">${id ? "Edit group" : "New group"}</h2><button type="button" class="icon" data-close aria-label="Close">✕</button></div>
+    <div class="row between"><h2 class="h2">${id ? "Edit group" : "New group"}</h2><button type="button" class="icon" data-close aria-label="Close">${ICON("x")}</button></div>
     <div class="fgrid">
       <label class="f full">Group name<input class="in" name="name" required value="${esc(g.name)}" placeholder="e.g. Morning A1"></label>
       <label class="f">Classes a week<input class="in" name="perWeek" type="number" min="0" max="6" value="${esc(g.perWeek)}"></label>
@@ -347,27 +352,27 @@ function vRoom() {
   const mon = R.parse(wk), sun = new Date(mon); sun.setDate(sun.getDate() + 6);
   const isThis = wk === R.key(R.monday(today()));
   const need = D.groups.filter(g => g.perWeek > 0).map(g => ({ g, have: ((w && w.sessions) || []).filter(s => s.gid === g.id).length })).filter(x => x.have < x.g.perWeek);
-  return `<div class="row between"><div><p class="eb">${esc(SITE.room)} · shared with ${esc(SITE.partner)}</p><h1 class="h1">Room plan</h1></div>
-    <div class="row"><button class="icon" data-act="week" data-d="-7" aria-label="Previous week">‹</button><button class="btn sm soft" data-act="week" data-d="0">${isThis ? "This week" : "Go to this week"}</button><button class="icon" data-act="week" data-d="7" aria-label="Next week">›</button></div></div>
+  return `<div class="row between"><div><p class="eb">${esc(SITE.room)} · shared with ${esc(SITE.partner)}</p><h1 class="h1">Room <em>plan</em></h1></div>
+    <div class="row"><button class="icon" data-act="week" data-d="-7" aria-label="Previous week">${ICON("left")}</button><button class="btn sm soft" data-act="week" data-d="0">${isThis ? "This week" : "Go to this week"}</button><button class="icon" data-act="week" data-d="7" aria-label="Next week">${ICON("right")}</button></div></div>
   <div class="card" style="padding:14px 16px"><div class="row between">
     <div><b class="h3">${mon.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – ${sun.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</b>
       <p class="small muted">${w ? `${(w.sessions || []).length} of your classes · ${(w.partner || []).length} of ${esc(SITE.partner)}’s` : `Not planned yet: it starts from your usual week.`}</p></div>
-    <div class="row"><button class="btn rose" data-act="autoplan">✨ Plan the week automatically</button><button class="btn sm soft" data-act="copyplan">📋 Copy as message</button></div></div></div>
-  ${cl.length ? `<div class="card" style="border-color:var(--bad);background:var(--bad2)"><b style="color:var(--bad)">⚠ ${cl.length} clash${cl.length > 1 ? "es" : ""}:</b> ${cl.map(([a, b]) => `${R.DAYS[a.day]} ${R.hm(Math.max(a.from, b.from))}: ${esc(a.who === "me" ? a.label : a.who === "partner" ? SITE.partner : "you are busy")} and ${esc(b.who === "me" ? b.label : b.who === "partner" ? SITE.partner : "you are busy")}`).join(" · ")}</div>` : ""}
+    <div class="row"><button class="btn rose" data-act="autoplan">${ICON("sparkle")} Plan the week automatically</button><button class="btn sm soft" data-act="copyplan">${ICON("copy")} Copy as message</button></div></div></div>
+  ${cl.length ? `<div class="card" style="border-color:var(--bad);background:var(--bad2)"><b style="color:var(--bad)">${cl.length} clash${cl.length > 1 ? "es" : ""}:</b> ${cl.map(([a, b]) => `${R.DAYS[a.day]} ${R.hm(Math.max(a.from, b.from))}: ${esc(a.who === "me" ? a.label : a.who === "partner" ? SITE.partner : "you are busy")} and ${esc(b.who === "me" ? b.label : b.who === "partner" ? SITE.partner : "you are busy")}`).join(" · ")}</div>` : ""}
   ${need.length && w ? `<div class="card" style="background:var(--sun2);border-color:transparent"><b>Still to place:</b> ${need.map(x => `${esc(x.g.name)} (${x.have}/${x.g.perWeek})`).join(", ")}. Press “Plan the week automatically”, or tap an empty time to add a class.</div>` : ""}
-  <div class="legend"><span><i style="background:var(--rose)"></i>Your classes</span><span><i style="background:var(--lav2);border:1.5px solid var(--lav)"></i>${esc(SITE.partner)}</span><span><i style="background:repeating-linear-gradient(135deg,var(--bg2) 0 3px,var(--card) 3px 6px);border:1.5px dashed var(--sub)"></i>You are busy</span><span>🔒 stays when re-planning</span></div>
+  <div class="legend"><span><i style="background:var(--rose)"></i>Your classes</span><span><i style="background:var(--lav2);border:1.5px solid var(--lav)"></i>${esc(SITE.partner)}</span><span><i style="background:repeating-linear-gradient(135deg,var(--bg2) 0 3px,var(--card) 3px 6px);border:1.5px dashed var(--sub)"></i>You are busy</span><span class="row" style="gap:4px">${ICON("lock")} stays when re-planning</span></div>
   <div class="rscroll"><div id="rgrid"></div></div>
   <p class="small muted">Tap an empty time to add your class, ${esc(SITE.partner)}’s class or a busy time. Tap a block to move, lock or remove it. The automatic plan keeps ${esc(SITE.partner)}’s classes and your locked classes, then finds the best free times for every group (same time each day, spread over the week).</p>
   <div class="grid g2">
     <div class="card"><h2 class="h3">${esc(SITE.partner)}’s usual week</h2><p class="small muted" style="margin:4px 0 8px">New weeks start from this. Change a single week on the grid above.</p>
       <div class="list">${(ROOMDOC.partner || []).slice().sort((a, b) => a.day - b.day || a.from - b.from).map((b, i) => `<div class="item"><div class="main"><b>${R.DAYS[b.day]} ${R.hm(b.from)}–${R.hm(b.to)}</b><small>${esc(b.label || "")}</small></div><button class="icon" data-act="deltpl" data-k="partner" data-i="${ROOMDOC.partner.indexOf(b)}" aria-label="Remove">✕</button></div>`).join("") || `<p class="muted small">Nothing yet.</p>`}</div>
-      <button class="btn sm soft" style="margin-top:8px" data-act="addtpl" data-k="partner">➕ Add ${esc(SITE.partner)}’s class</button></div>
+      <button class="btn sm soft" style="margin-top:8px" data-act="addtpl" data-k="partner">${ICON("plus")} Add ${esc(SITE.partner)}’s class</button></div>
     <div class="card"><h2 class="h3">When you can’t teach (usual week)</h2><p class="small muted" style="margin:4px 0 8px">Another job, the children’s school run… the planner keeps these free.</p>
       <div class="list">${(ROOMDOC.busy || []).slice().sort((a, b) => a.day - b.day || a.from - b.from).map(b => `<div class="item"><div class="main"><b>${R.DAYS[b.day]} ${R.hm(b.from)}–${R.hm(b.to)}</b><small>${esc(b.label || "")}</small></div><button class="icon" data-act="deltpl" data-k="busy" data-i="${ROOMDOC.busy.indexOf(b)}" aria-label="Remove">✕</button></div>`).join("") || `<p class="muted small">Nothing yet.</p>`}</div>
-      <button class="btn sm soft" style="margin-top:8px" data-act="addtpl" data-k="busy">➕ Add a busy time</button></div>
+      <button class="btn sm soft" style="margin-top:8px" data-act="addtpl" data-k="busy">${ICON("plus")} Add a busy time</button></div>
   </div>
   <div class="card"><div class="row between"><div><h2 class="h3">Room hours</h2><p class="small muted">The room is open from <b>${R.hm(ROOMDOC.open)}</b> to <b>${R.hm(ROOMDOC.close)}</b>, ${ROOMDOC.gap ? `with ${ROOMDOC.gap * 60} minutes between classes` : "classes can follow each other directly"}.</p></div><button class="btn sm soft" data-act="roomhours">Change</button></div>
-    <p class="small" style="margin-top:8px">🔗 ${esc(SITE.partner)} can see the plan (no student data) at <a href="../room/" target="_blank">${esc(location.origin)}/room/</a></p></div>`;
+    <p class="small row" style="margin-top:10px;gap:6px">${ICON("link")} ${esc(SITE.partner)} can see the plan (no student data) at <a href="../room/" target="_blank">${esc(location.origin)}/room/</a></p></div>`;
 }
 function drawGrid() {
   const wk = ui.week, el = $("#rgrid"); if (!el) return;
@@ -383,7 +388,7 @@ function drawGrid() {
     all.filter(b => b.day === d).forEach(b => {
       const top = (b.from - open) / step * rowh + 1, ht = Math.max(rowh - 2, (b.to - b.from) / step * rowh - 3);
       const g = b.who === "me" ? group(b.gid) : null;
-      h += `<button class="blk ${b.who} ${isClash(b) ? "clash" : ""}" style="top:${top}px;height:${ht}px${g && g.color ? `;background:${g.color}` : ""}" data-blk="${b.who}" data-day="${b.day}" data-from="${b.from}" ${b.gid ? `data-gid="${b.gid}"` : ""}>${b.locked ? '<span class="lk">🔒</span>' : ""}${esc(b.who === "partner" ? SITE.partner : b.who === "busy" ? "Busy" : b.label)}<small>${R.hm(b.from)}–${R.hm(b.to)}${b.who !== "me" && b.label ? " · " + esc(b.label) : ""}</small></button>`;
+      h += `<button class="blk ${b.who} ${isClash(b) ? "clash" : ""}" style="top:${top}px;height:${ht}px${g && g.color ? `;background:${g.color}` : ""}" data-blk="${b.who}" data-day="${b.day}" data-from="${b.from}" ${b.gid ? `data-gid="${b.gid}"` : ""}>${b.locked ? '<span class="lk">${ICON("lock")}</span>' : ""}${esc(b.who === "partner" ? SITE.partner : b.who === "busy" ? "Busy" : b.label)}<small>${R.hm(b.from)}–${R.hm(b.to)}${b.who !== "me" && b.label ? " · " + esc(b.label) : ""}</small></button>`;
     });
     h += `</div>`;
   });
@@ -393,7 +398,7 @@ function blockForm(o) {
   /* o: { mode: "new" | "edit", who, day, from, to, gid, label, locked, list, index } */
   const timeOpts = sel => { let s = ""; for (let t = ROOMDOC.open; t <= ROOMDOC.close + 1e-9; t += 0.5) s += `<option value="${t}" ${Math.abs(t - sel) < 1e-6 ? "selected" : ""}>${R.hm(t)}</option>`; return s; };
   modal(`<form class="sheet" data-form="block">
-    <div class="row between"><h2 class="h2">${o.mode === "new" ? "Add to the room plan" : "Change this time"}</h2><button type="button" class="icon" data-close aria-label="Close">✕</button></div>
+    <div class="row between"><h2 class="h2">${o.mode === "new" ? "Add to the room plan" : "Change this time"}</h2><button type="button" class="icon" data-close aria-label="Close">${ICON("x")}</button></div>
     <div class="seg" role="group">${[["me", "My class"], ["partner", SITE.partner + "’s class"], ["busy", "I’m busy"]].map(([k, t]) => `<button type="button" data-who="${k}" aria-pressed="${o.who === k}">${esc(t)}</button>`).join("")}</div>
     <div class="fgrid">
       <label class="f full" data-show="me">Group<select class="in" name="gid">${D.groups.map(g => `<option value="${g.id}" ${g.id === o.gid ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label>
@@ -401,7 +406,7 @@ function blockForm(o) {
       <label class="f">Day<select class="in" name="day">${(ROOMDOC.days || [1, 2, 3, 4, 5, 6]).map(d => `<option value="${d}" ${d === o.day ? "selected" : ""}>${R.DAYS[d]} ${R.dateOf(ui.week, d).getDate()}</option>`).join("")}</select></label>
       <label class="f">From<select class="in" name="from">${timeOpts(o.from)}</select></label>
       <label class="f">To<select class="in" name="to">${timeOpts(o.to)}</select></label>
-      <label class="f" data-show="me" style="flex-direction:row;align-items:center;gap:8px;align-self:end"><input type="checkbox" name="locked" ${o.locked || o.mode === "new" ? "checked" : ""}> 🔒 Keep it here when re-planning</label>
+      <label class="f" data-show="me" style="flex-direction:row;align-items:center;gap:8px;align-self:end"><input type="checkbox" name="locked" ${o.locked || o.mode === "new" ? "checked" : ""}> Keep it here when re-planning</label>
     </div>
     <div class="row between">${o.mode === "edit" ? `<button type="button" class="btn bad sm" data-act="delblk">Remove</button>` : "<span></span>"}<button class="btn rose" type="submit">Save</button></div>
   </form>`);
@@ -415,7 +420,7 @@ function blockForm(o) {
 function tplForm(kind) {
   const timeOpts = sel => { let s = ""; for (let t = ROOMDOC.open; t <= ROOMDOC.close + 1e-9; t += 0.5) s += `<option value="${t}" ${Math.abs(t - sel) < 1e-6 ? "selected" : ""}>${R.hm(t)}</option>`; return s; };
   modal(`<form class="sheet" data-form="tpl" data-k="${kind}">
-    <div class="row between"><h2 class="h2">${kind === "partner" ? esc(SITE.partner) + "’s usual class" : "Usual busy time"}</h2><button type="button" class="icon" data-close aria-label="Close">✕</button></div>
+    <div class="row between"><h2 class="h2">${kind === "partner" ? esc(SITE.partner) + "’s usual class" : "Usual busy time"}</h2><button type="button" class="icon" data-close aria-label="Close">${ICON("x")}</button></div>
     <div class="fgrid">
       <div class="f full">Days<div class="chips">${(ROOMDOC.days || [1, 2, 3, 4, 5, 6]).map(d => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="d${d}"> ${R.DAYS[d]}</label>`).join("")}</div></div>
       <label class="f">From<select class="in" name="from">${timeOpts(14)}</select></label>
@@ -428,7 +433,7 @@ function tplForm(kind) {
 
 /* ================= LESSONS ================= */
 function vLessons() {
-  return `<div><p class="eb">${esc(P.course)} · two units in one lesson</p><h1 class="h1">Lessons</h1></div>
+  return `<div><p class="eb">${esc(P.course)} · two units in one lesson</p><h1 class="h1">The <em>lessons</em></h1></div>
   <p class="sub">“Present” opens the lesson for the board (with teams, scores and games). Students see a lesson only after you press “Open for students”, then they can follow it on their phones.</p>
   <section class="grid g2">${P.all.map(l => { const open = OPEN.includes(String(l.n)); return `
     <div class="card lcard"><span class="bar" style="background:${COLORS[(l.n - 1) % COLORS.length]}"></span>
@@ -437,25 +442,25 @@ function vLessons() {
       <p class="tag"><b>Grammar:</b> ${esc(l.focus)}</p><p class="tag"><b>Words:</b> ${esc(l.words)}</p>
       ${D.groups.length ? `<div class="chips">${D.groups.map(g => { const d = (D.taught[g.id] || {})[l.n]; return `<button class="chip" data-taught="${g.id}:${l.n}" aria-pressed="${!!d}" title="Mark as taught">${d ? "✓ " : ""}${esc(g.name)}${d ? " · " + new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}</button>`; }).join("")}</div>` : ""}
       <textarea class="in" data-lnote="${l.n}" placeholder="My notes for this lesson…" style="min-height:60px">${esc((D.lnotes || {})[l.n] || "")}</textarea>
-      <div class="row">${l.ready ? `<a class="btn rose sm" href="../${l.folder}" target="_blank" rel="noopener">▶ Present</a><button class="btn sm ${open ? "soft" : "sage"}" data-act="open" data-n="${l.n}">${open ? "Close for students" : "Open for students"}</button>${l.hw ? `<a class="btn sm soft" href="../${l.folder}homework.pdf" target="_blank">📝 Homework PDF</a>` : ""}` : `<span class="small muted">This lesson is being written. It will be ready before you reach it.</span>`}</div>
+      <div class="row">${l.ready ? `<a class="btn rose sm" href="../${l.folder}" target="_blank" rel="noopener">${ICON("play")} Present</a><button class="btn sm ${open ? "soft" : "sage"}" data-act="open" data-n="${l.n}">${open ? "Close for students" : "Open for students"}</button>${l.hw ? `<a class="btn sm soft" href="../${l.folder}homework.pdf" target="_blank">📝 Homework PDF</a>` : ""}` : `<span class="small muted">This lesson is being written. It will be ready before you reach it.</span>`}</div>
     </div>`; }).join("")}</section>`;
 }
 
 /* ================= GAMES & TOOLS ================= */
 function vTools() {
-  return `<div><p class="eb">Games and classroom tools</p><h1 class="h1">Play</h1></div>
+  return `<div><p class="eb">Games and classroom tools</p><h1 class="h1">Games &amp; <em>tools</em></h1></div>
   <section class="grid g3">
-    <a class="card lcard" href="../live/" target="_blank" style="text-decoration:none"><span class="bar" style="background:var(--rose)"></span><span style="font-size:34px">🏆</span><h2 class="h2">Live class quiz</h2><p class="tag">Students join on their phones with a code, the board shows the race. Questions from every lesson.</p></a>
-    <a class="card lcard" href="../games/" target="_blank" style="text-decoration:none"><span class="bar" style="background:var(--sage)"></span><span style="font-size:34px">🧩</span><h2 class="h2">Word games</h2><p class="tag">Memory cards, word scramble, hangman and “odd one out” with Navigate A1 words. Good for the board or for phones.</p></a>
-    <a class="card lcard" href="../lessons/01/" target="_blank" style="text-decoration:none"><span class="bar" style="background:var(--lav)"></span><span style="font-size:34px">🎡</span><h2 class="h2">Games inside lessons</h2><p class="tag">Every lesson ends with Quiz Board, Spin the Wheel, Sentence Builder, Mime and Grammar Auction, with team scores.</p></a>
+    <a class="card lcard" href="../live/" target="_blank" style="text-decoration:none"><span class="bar" style="background:var(--rose)"></span><span class="ticon" style="background:var(--rose2);color:var(--rose)">${ICON("trophy")}</span><h2 class="h2">Live class quiz</h2><p class="tag">Students join on their phones with a code, the board shows the race. Questions from every lesson.</p></a>
+    <a class="card lcard" href="../games/" target="_blank" style="text-decoration:none"><span class="bar" style="background:var(--sage)"></span><span class="ticon" style="background:var(--sage2);color:var(--sage)">${ICON("letters")}</span><h2 class="h2">Word games</h2><p class="tag">Memory cards, word scramble, hangman and “odd one out” with Navigate A1 words. Good for the board or for phones.</p></a>
+    <a class="card lcard" href="../lessons/01/" target="_blank" style="text-decoration:none"><span class="bar" style="background:var(--lav)"></span><span class="ticon" style="background:var(--lav2);color:var(--lav)">${ICON("book")}</span><h2 class="h2">Games inside lessons</h2><p class="tag">Every lesson ends with Quiz Board, Spin the Wheel, Sentence Builder, Mime and Grammar Auction, with team scores.</p></a>
   </section>
   <section class="grid g3">
-    <div class="card"><h2 class="h3">🎲 Pick a student</h2><select class="in" id="pickg" style="margin-top:8px">${D.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("")}</select>
+    <div class="card"><h2 class="h3 row" style="gap:8px">${ICON("dice")} Pick a student</h2><select class="in" id="pickg" style="margin-top:8px">${D.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("")}</select>
       <div id="pickout" style="font:600 30px var(--display);text-align:center;padding:16px 0;min-height:76px">?</div><button class="btn rose" style="width:100%" data-act="pick">Pick!</button></div>
-    <div class="card"><h2 class="h3">⏱️ Timer</h2><div id="tout" style="font:600 48px var(--display);text-align:center;padding:8px 0;font-variant-numeric:tabular-nums">05:00</div>
+    <div class="card"><h2 class="h3 row" style="gap:8px">${ICON("timer")} Timer</h2><div id="tout" style="font:600 48px var(--display);text-align:center;padding:8px 0;font-variant-numeric:tabular-nums">05:00</div>
       <div class="chips" style="justify-content:center">${[1, 2, 3, 5, 10].map(m => `<button class="chip" data-timer="${m}">${m} min</button>`).join("")}</div>
       <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sage sm" data-act="tgo">Start</button><button class="btn soft sm" data-act="tstop">Stop</button></div></div>
-    <div class="card"><h2 class="h3">👯 Make teams</h2><div class="row" style="margin-top:8px;flex-wrap:nowrap"><select class="in" id="teamg">${D.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("")}</select><select class="in" id="teamn" style="width:90px">${[2, 3, 4].map(n => `<option>${n}</option>`).join("")}</select></div>
+    <div class="card"><h2 class="h3 row" style="gap:8px">${ICON("teams")} Make teams</h2><div class="row" style="margin-top:8px;flex-wrap:nowrap"><select class="in" id="teamg">${D.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("")}</select><select class="in" id="teamn" style="width:90px">${[2, 3, 4].map(n => `<option>${n}</option>`).join("")}</select></div>
       <button class="btn rose" style="width:100%;margin-top:10px" data-act="teams">Mix them!</button><div id="teamout" class="small" style="margin-top:10px"></div></div>
   </section>`;
 }
@@ -471,13 +476,13 @@ function pickFrom(gid, out) {
 
 /* ================= MORE ================= */
 function vMore() {
-  return `<div><p class="eb">Settings</p><h1 class="h1">More</h1></div>
+  return `<div><p class="eb">More</p><h1 class="h1">Settings</h1></div>
   <section class="grid g2">
     <div class="card"><h2 class="h3">Website</h2><p class="small muted" style="margin:6px 0">Name: <b>${esc(SITE.name)}</b>. The name is set in <code>lessons/site.js</code> (one line) until we choose the final one.</p>
       <div class="row"><a class="btn sm soft" href="../" target="_blank">Open the student page</a><a class="btn sm soft" href="../room/" target="_blank">Open the room page</a></div></div>
     <div class="card"><h2 class="h3">Password</h2>${LOCAL ? `<p class="small muted">Not used on this device (no server).</p>` : `<form class="fgrid" data-form="pw" style="margin-top:8px"><label class="f">Old password<input class="in" type="password" name="old" autocomplete="current-password" required></label><label class="f">New password<input class="in" type="password" name="pw" minlength="6" autocomplete="new-password" required></label><button class="btn sm soft full" type="submit">Change password</button></form>`}</div>
     <div class="card"><h2 class="h3">Backup</h2><p class="small muted" style="margin:6px 0">Download everything (students, payments, room plan) as one file, or load a file back.</p>
-      <div class="row"><button class="btn sm soft" data-act="export">⬇ Download backup</button><label class="btn sm soft">⬆ Load backup<input type="file" accept=".json,application/json" id="imp" hidden></label></div></div>
+      <div class="row"><button class="btn sm soft" data-act="export">${ICON("download")} Download backup</button><label class="btn sm soft">${ICON("upload")} Load backup<input type="file" accept=".json,application/json" id="imp" hidden></label></div></div>
     <div class="card"><h2 class="h3">This device</h2><p class="small muted" style="margin:6px 0">Signed in as the teacher. Lesson pages open in presenter mode here.</p>
       <div class="row"><button class="btn sm soft" data-act="signout">Sign out</button>${D.demo ? `<button class="btn sm bad" data-act="cleardemo">Remove the example students</button>` : ""}</div></div>
   </section>`;
@@ -491,7 +496,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("#modal").hidden
 
 function attendance(gid, date = dkey(today())) {
   const g = group(gid), list = studentsOf(gid), cur = ((D.att[date] || {})[gid]) || {};
-  modal(`<div class="sheet"><div class="row between"><div><p class="eb">${esc(new Date(date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</p><h2 class="h2">${esc(g.name)} · attendance</h2></div><button type="button" class="icon" data-close aria-label="Close">✕</button></div>
+  modal(`<div class="sheet"><div class="row between"><div><p class="eb">${esc(new Date(date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</p><h2 class="h2">${esc(g.name)} · attendance</h2></div><button type="button" class="icon" data-close aria-label="Close">${ICON("x")}</button></div>
     <div class="list">${list.map(s => `<div class="item">${av(s)}<div class="main"><b>${esc(s.name)}</b></div><div class="seg" data-att="${s.id}">${[["p", "Here"], ["l", "Late"], ["a", "Absent"]].map(([k, t]) => `<button class="${k}" data-v="${k}" aria-pressed="${cur[s.id] === k}">${t}</button>`).join("")}</div></div>`).join("") || `<div class="empty">No students in this group.</div>`}</div>
     <div class="row between"><button class="btn soft sm" data-act="allhere" data-g="${gid}">Everyone is here</button><button class="btn rose" data-close>Done</button></div></div>`);
   $("#modal").dataset.date = date; $("#modal").dataset.gid = gid;
@@ -548,7 +553,7 @@ document.addEventListener("click", async e => {
     list.forEach((s, i) => teams[i % n].push(s));
     $("#teamout").innerHTML = teams.map((tm, i) => `<p style="margin-top:6px"><b style="color:${COLORS[i]}">Team ${i + 1}:</b> ${esc(tm.join(", ") || "—")}</p>`).join(""); return;
   }
-  if (a === "paytoggle") { ui.month = mkey(today()); const s = t.dataset.s; setPaid(s, true); toast("Marked as paid ✓"); render(); return; }
+  if (a === "paytoggle") { ui.month = mkey(today()); const s = t.dataset.s; setPaid(s, true); toast("Marked as paid"); render(); return; }
   if (a === "month") { const d = +t.dataset.d; ui.month = d ? addMonths(ui.month, d) : mkey(today()); render(); return; }
   if (a === "remind") {
     const m = ui.month, names = unpaidList(m).filter(s => !ui.pgroup || s.gid === ui.pgroup);
@@ -560,7 +565,7 @@ document.addEventListener("click", async e => {
   if (a === "autoplan") {
     if (!D.groups.some(g => g.perWeek > 0)) { toast("Add a group first (Groups tab)"); return; }
     const r = R.plan(ROOMDOC, ui.week, D.groups); changed("room"); render();
-    toast(r.missing.length ? `Planned. ${r.missing.map(x => group(x.gid).name).join(", ")}: not enough free times` : "Planned! ✨ Every group has its classes"); return;
+    toast(r.missing.length ? `Planned. ${r.missing.map(x => group(x.gid).name).join(", ")}: not enough free times` : "Planned. Every group has its classes"); return;
   }
   if (a === "copyplan") { copy(R.text(ROOMDOC, ui.week, D.groups, SITE.teacher, SITE.partner), "Room plan copied. Paste it to " + SITE.partner + "."); return; }
   if (a === "addtpl") { tplForm(t.dataset.k); return; }
@@ -568,7 +573,7 @@ document.addEventListener("click", async e => {
   if (a === "delblk") { const f = $('#modal form'), o = f._o; o.list.splice(o.index, 1); changed("room"); close(); render(); return; }
   if (a === "roomhours") {
     const opts = (sel, lo, hi) => { let s = ""; for (let x = lo; x <= hi; x += 0.5) s += `<option value="${x}" ${x === sel ? "selected" : ""}>${R.hm(x)}</option>`; return s; };
-    modal(`<form class="sheet" data-form="hours"><div class="row between"><h2 class="h2">Room hours</h2><button type="button" class="icon" data-close aria-label="Close">✕</button></div>
+    modal(`<form class="sheet" data-form="hours"><div class="row between"><h2 class="h2">Room hours</h2><button type="button" class="icon" data-close aria-label="Close">${ICON("x")}</button></div>
       <div class="fgrid"><label class="f">Opens<select class="in" name="open">${opts(ROOMDOC.open, 6, 14)}</select></label><label class="f">Closes<select class="in" name="close">${opts(ROOMDOC.close, 14, 23)}</select></label>
       <label class="f">Break between classes<select class="in" name="gap">${[0, 0.25, 0.5].map(x => `<option value="${x}" ${x === (ROOMDOC.gap || 0) ? "selected" : ""}>${x * 60} min</option>`).join("")}</select></label>
       <div class="f">Working days<div class="chips">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="chip"><input type="checkbox" name="d${d}" ${(ROOMDOC.days || []).includes(d) ? "checked" : ""}> ${R.DAYS[d]}</label>`).join("")}</div></div></div>
@@ -628,7 +633,7 @@ document.addEventListener("submit", async e => {
     Object.assign(s, { name: v("name"), gid: v("gid"), fee: +v("fee").replace(/\D/g, "") || "", phone: v("phone"), parent: v("parent"), birthday: v("birthday"), start: v("start"), notes: v("notes") });
     if (id) s.active = !fd.get("left");
     if (!id) D.students.push(s);
-    changed(); close(); render(); toast(id ? "Saved" : `${s.name} added 🌱`); return;
+    changed(); close(); render(); toast(id ? "Saved" : `${s.name} added`); return;
   }
   if (kind === "group") {
     const id = f.dataset.id, g = group(id) || { id: uid() };
@@ -661,7 +666,7 @@ document.addEventListener("submit", async e => {
   }
   if (kind === "pw") {
     const r = await api("/password", { method: "POST", body: { old: v("old"), password: v("pw") } }).catch(() => ({ ok: false, j: { error: "No connection." } }));
-    toast(r.ok ? "Password changed ✓" : (r.j.error || "Could not change it")); if (r.ok) f.reset(); return;
+    toast(r.ok ? "Password changed" : (r.j.error || "Could not change it")); if (r.ok) f.reset(); return;
   }
 });
 

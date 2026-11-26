@@ -102,18 +102,18 @@ html .brand i{background:url(/brand/mark.svg) center/cover no-repeat!important;b
 @supports (-moz-appearance:none){*{scrollbar-color:#7B5CFA transparent;scrollbar-width:thin}}
 /* Classic style background: warm notebook paper with faint English-class doodles (dark: indigo night).
    Home, profile, game, daily challenge and lessons on a phone. Modern style has its own background. */
-html.clvpaper:not(.clv-modern) body,html:not(.clv-modern) body.flow.student{--pg:#FAF3E6;
-  background-color:#FAF3E6!important;
-  background-image:url(/brand/doodles-light.svg),radial-gradient(circle at 1px 1px,rgba(140,100,40,.16) 1.2px,transparent 1.6px),
-    radial-gradient(55% 45% at 0% 0%,rgba(255,201,60,.22),transparent 70%),radial-gradient(50% 45% at 100% 100%,rgba(11,143,140,.13),transparent 70%),
-    radial-gradient(40% 35% at 100% 0%,rgba(226,85,110,.10),transparent 70%)!important;
+html.clvpaper:not(.clv-modern) body,html:not(.clv-modern) body.flow.student{--pg:#F7F3EC;
+  background-color:#F7F3EC!important;
+  background-image:linear-gradient(transparent,transparent),radial-gradient(circle at 1px 1px,rgba(30,53,48,.08) 1.2px,transparent 1.6px),
+    radial-gradient(55% 45% at 0% 0%,rgba(226,180,96,.16),transparent 70%),radial-gradient(50% 45% at 100% 100%,rgba(63,111,95,.10),transparent 70%),
+    radial-gradient(40% 35% at 100% 0%,rgba(182,90,67,.08),transparent 70%)!important;
   background-size:560px 560px,24px 24px,100% 100vh,100% 100vh,100% 100vh!important;
   background-attachment:scroll,scroll,fixed,fixed,fixed!important;background-position:300px 330px,0 0,0 0,0 0,0 0!important}
-html.clvpaper[data-theme="dark"]:not(.clv-modern) body,html[data-theme="dark"]:not(.clv-modern) body.flow.student{--pg:#111433;
-  background-color:#0B0E26!important;
+html.clvpaper[data-theme="dark"]:not(.clv-modern) body,html[data-theme="dark"]:not(.clv-modern) body.flow.student{--pg:#111A18;
+  background-color:#111A18!important;
   background-image:radial-gradient(38% 30% at 86% 6%,rgba(255,236,170,.20),transparent 70%),radial-gradient(9% 7% at 86% 6%,rgba(255,240,200,.35),transparent 70%),
-    radial-gradient(70% 50% at 50% 115%,rgba(124,77,255,.35),transparent 70%),radial-gradient(60% 40% at 0% 100%,rgba(22,182,201,.16),transparent 70%),
-    linear-gradient(180deg,#070A1E 0%,#0E1236 45%,#1E1650 85%,#2A1B5C 100%)!important;
+    radial-gradient(70% 50% at 50% 115%,rgba(182,90,67,.20),transparent 70%),radial-gradient(60% 40% at 0% 100%,rgba(63,111,95,.18),transparent 70%),
+    linear-gradient(180deg,#0C1412 0%,#111A18 45%,#16231F 85%,#1E3530 100%)!important;
   background-size:100% 100vh!important;background-attachment:fixed!important;background-position:0 0!important;position:relative;isolation:isolate}
 /* starry night: two fixed star layers that twinkle, and a shooting star now and then */
 html.clvpaper[data-theme="dark"]:not(.clv-modern) body::before,html[data-theme="dark"]:not(.clv-modern) body.flow.student::before,

@@ -1,10 +1,12 @@
-/* Her colours: warm plum, rose and sage instead of navy and yellow.
+/* Her colours for the lesson slides and the live game: evergreen ink, ivory, clay and gold.
    Loaded after engine.css / live.css, so only these variables change. */
 :root{
-  --ink:#3B2340; --ink2:#53335A; --night:#26152B; --cream:#FFF6F2; --paper:#FFFCFA; --line:#EFD9D3;
-  --yellow:#F7B2A0; --teal:#4F8A78; --mist:#E3CFE0; --slate:#6E5872;
-  --blue:#7A4F9E; --orange:#C0563D; --red:#B4234A; --green:#2F7D5B; --ochre:#9A6A00;
-  --peach:#FFE0D6; --mint:#DCEFE6; --sky:#ECE2F7; --butter:#FFEFC9; --rose:#FFD9E0;
-  --display:'Fredoka','Rubik',Verdana,sans-serif; --body:'Nunito',Verdana,sans-serif;
+  --ink:#1E3530; --ink2:#2A4740; --night:#13221F; --cream:#F7F1E6; --paper:#FFFDF9; --line:#E4DCCD;
+  --yellow:#E2B460; --teal:#3F6F5F; --mist:#C7D2CC; --slate:#5F6F69;
+  --blue:#2F6E8C; --orange:#B65A43; --red:#A8412F; --green:#2E6B4F; --ochre:#9A6A00;
+  --peach:#F6E3DA; --mint:#E1ECE5; --sky:#E3EBEF; --butter:#F6EBD3; --rose:#F3DCD6;
+  --display:'DM Sans',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif;
 }
-html .brand i{background:url(/brand/mark.svg) center/cover no-repeat!important;box-shadow:0 2px 8px rgba(194,100,154,.35)!important;border-radius:28%!important;flex:none}
+html .brand i{background:url(/brand/mark.svg) center/cover no-repeat!important;box-shadow:none!important;border-radius:28%!important;flex:none}
+.s .h1,.s .h2,.lockbox h1,.hbar .brand,.bar .brand{font-family:'Fraunces',Georgia,serif!important;font-weight:600!important;letter-spacing:-.02em}
+.s .h1 .cy,.s .h2 .cy{font-style:italic;font-weight:500}

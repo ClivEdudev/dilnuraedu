@@ -6,15 +6,15 @@
 <link rel="apple-touch-icon" href="/brand/icon-180.png">
 <link rel="manifest" href="/brand/site.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFF6F2">
+<meta name="theme-color" content="#F7F3EC">
 <title>Class game · {site}</title>
 <script src="../lessons/site.js"></script>
 <style>
 /* Phone player. Light, high contrast, system fonts, no animations: quick on any phone.
    Inputs are 18px or more so iPhones never zoom in when a student types. */
 :root{
-  --pg:#FFF6F2; --card:#FFFFFF; --ink:#3B2340; --sub:#7A6280; --line:#F0DFDA; --teal:#4F8A78;
-  --yel:#F7B2A0; --good:#1C8F50; --bad:#C23A47;
+  --pg:#F7F3EC; --card:#FFFDF9; --ink:#1E3530; --sub:#5F6F69; --line:#E4DCCD; --teal:#3F6F5F;
+  --yel:#E2B460; --good:#1C8F50; --bad:#C23A47;
   --o0:#D93A4A; --o1:#2A66D6; --o2:#E8A90A; --o3:#1C8F50;
   color-scheme:light;
 }
@@ -118,18 +118,18 @@ html[data-theme="dark"] input.f,html[data-theme="dark"] .seg span,html[data-them
 html[data-theme="dark"] .seg input:checked + span,html[data-theme="dark"] .room.sel,html[data-theme="dark"] .w.on,html[data-theme="dark"] .qhead .prac{background:#3A3215;color:#fff}
 html[data-theme="dark"] .netbar{background:#3A2E10;color:#fff}
 html[data-theme="dark"] .err{background:#3A1A1F;color:#FFC9CF}
-html[data-theme="dark"] .btn,html[data-theme="dark"] .o2{color:#12263A}
+html[data-theme="dark"] .btn,html[data-theme="dark"] .o2{color:#1E3530}
 .app{zoom:var(--clv-scale,1)}
 /* join: two big choices */
 .jpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .jopt{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:16px 10px;border-radius:18px;border:2px solid var(--line);background:#fff;transition:transform .1s,border-color .15s}
 .jopt:active{transform:scale(.97)}
 .jopt b{display:block;font-size:18px}.jopt small{display:block;font-size:13px;color:var(--sub);font-weight:600}
-.jopt.on{border-color:#12263A;background:#12263A;color:#fff}.jopt.on small{color:#FFC93C}
+.jopt.on{border-color:#1E3530;background:#1E3530;color:#fff}.jopt.on small{color:#E2B460}
 .jface{width:64px;height:64px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 4px 14px rgba(0,0,0,.18)}
 .jface.ph{display:grid;place-items:center;font-size:32px;background:var(--pg)}
 html[data-theme="dark"] .jopt{background:#1B2C3D}
-html[data-theme="dark"] .jopt.on{background:#FFC93C;border-color:#FFC93C;color:#12263A}html[data-theme="dark"] .jopt.on small{color:#12263A}
+html[data-theme="dark"] .jopt.on{background:#E2B460;border-color:#E2B460;color:#1E3530}html[data-theme="dark"] .jopt.on small{color:#1E3530}
 .who.sw{border:0;background:none;padding:4px 6px;border-radius:10px;cursor:pointer;text-align:left;font:inherit;color:inherit}
 .who.sw:hover{background:rgba(0,0,0,.06)}.swi{font-size:13px;opacity:.7}
 .myface{width:34px;height:34px;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.2)}
@@ -140,13 +140,13 @@ html[data-theme="dark"] .jopt.on{background:#FFC93C;border-color:#FFC93C;color:#
 .solo .chips button{transition:background .15s,color .15s,border-color .15s,transform .1s}
 .solo .chips button:active{transform:scale(.96)}
 /* the chosen one is unmistakable: filled dark, white text, a tick */
-html body .solo .chips button[aria-pressed="true"],html body .seg input:checked + span{border-color:#12263A!important;background:#12263A!important;color:#fff!important;box-shadow:0 4px 12px rgba(18,38,58,.25)}
-html body .solo .chips button[aria-pressed="true"] small,html body .seg input:checked + span small{color:#FFC93C!important}
-html body .solo .chips button[aria-pressed="true"]::before,html body .seg input:checked + span b::before{content:"✓ ";color:#FFC93C}
+html body .solo .chips button[aria-pressed="true"],html body .seg input:checked + span{border-color:#1E3530!important;background:#1E3530!important;color:#fff!important;box-shadow:0 4px 12px rgba(30,53,48,.25)}
+html body .solo .chips button[aria-pressed="true"] small,html body .seg input:checked + span small{color:#E2B460!important}
+html body .solo .chips button[aria-pressed="true"]::before,html body .seg input:checked + span b::before{content:"✓ ";color:#E2B460}
 html[data-theme="dark"] .solo .chips button{background:#1B2C3D}
-html[data-theme="dark"] body .solo .chips button[aria-pressed="true"],html[data-theme="dark"] .seg input:checked + span{background:#FFC93C!important;border-color:#FFC93C!important;color:#12263A!important}
-html[data-theme="dark"] body .solo .chips button[aria-pressed="true"] small,html[data-theme="dark"] .seg input:checked + span small{color:#12263A!important}
-html[data-theme="dark"] body .solo .chips button[aria-pressed="true"]::before,html[data-theme="dark"] body .seg input:checked + span b::before{color:#12263A}
+html[data-theme="dark"] body .solo .chips button[aria-pressed="true"],html[data-theme="dark"] .seg input:checked + span{background:#E2B460!important;border-color:#E2B460!important;color:#1E3530!important}
+html[data-theme="dark"] body .solo .chips button[aria-pressed="true"] small,html[data-theme="dark"] .seg input:checked + span small{color:#1E3530!important}
+html[data-theme="dark"] body .solo .chips button[aria-pressed="true"]::before,html[data-theme="dark"] body .seg input:checked + span b::before{color:#1E3530}
 .or{display:flex;align-items:center;gap:10px;color:var(--sub);font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
 .or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
 .opt.ok{outline:5px solid var(--good);outline-offset:-5px}
